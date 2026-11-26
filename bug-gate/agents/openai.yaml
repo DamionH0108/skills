@@ -1,0 +1,4 @@
+interface:
+  display_name: "测试问题门卡"
+  short_description: "把测试问题认需求后转给对应的 MPD 总控线程"
+  default_prompt: "Use $bug-gate to route this tester-reported issue to the matching MPD control thread."

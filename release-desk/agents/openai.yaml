@@ -1,0 +1,4 @@
+interface:
+  display_name: "上线台"
+  short_description: "多个 MPD 需求共用的上线编排：排顺序、预演冲突、写回滚"
+  default_prompt: "Use $release-desk to plan the release order, merge conflicts and rollback for all MPD demands waiting to go live."

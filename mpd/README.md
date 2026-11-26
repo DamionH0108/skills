@@ -2,6 +2,17 @@
 
 一个需求同时涉及多个仓库时，用一个总控会话记录范围、共享接口和交付进度，每个仓库用自己的执行会话。支持 Claude Code 和 Codex；会话嵌套、置顶和侧栏归组取决于客户端提供的能力。
 
+总控对需求全程负责，具体的活交给专门的线程：
+
+| 线程 | 做什么 |
+| --- | --- |
+| 总控 | 记台账、找用户拍板、派活、核实回报、处理 Jira 和通知 |
+| 执行线程 | 一个仓库一个；前端从 `fe-workflow` 开始，服务端先出接口契约 |
+| 自测线程 | 只测不改，Playwright 无头多浏览器，全程录视频 |
+| 门卡（[bug-gate](../bug-gate/)） | 收测试提的问题，转给对应需求的总控 |
+| 上线台（[release-desk](../release-desk/)） | 所有待上线需求共用，排上线顺序、预演合并冲突、写回滚 |
+| 每日巡检 | 阶段分区、完成标记、发版平台登记、提测说明、Jira 状态，规则在 [references/sidebar-stages.md](references/sidebar-stages.md) |
+
 ## 安装
 
 先下载整个技能仓库：
@@ -23,12 +34,20 @@ mkdir -p ~/.claude/skills && test ! -e ~/.claude/skills/mpd && ln -s "$PWD/mpd" 
 mkdir -p ~/.codex/skills && test ! -e ~/.codex/skills/mpd && ln -s "$PWD/mpd" ~/.codex/skills/mpd
 ```
 
+门卡和上线台是可选的配套 skill，需要时同样链接（Codex 把 `~/.claude` 换成 `~/.codex`）：
+
+```sh
+for s in bug-gate release-desk; do test ! -e ~/.claude/skills/$s && ln -s "$PWD/$s" ~/.claude/skills/$s; done
+```
+
 保留下载的仓库目录。打开新会话，在 Claude Code 中输入 `/mpd DEMO-123 协调前台和管理后台的订阅设置`，在 Codex 中用 `$mpd` 加上需求说明。更新时在下载的仓库中运行 `git pull --ff-only`。
 
 ## 使用前
 
 - 在自己的私有台账目录启动总控；不要把真实需求、会话 ID 或业务代码放入这个公开仓库。
 - 前端执行流程引用独立的 `fe-workflow`；本仓库不包含该插件或 Jira 授权。要读写 Jira，须先配置相应连接和权限。
+- 规则里还引用了作者团队自己的工具：发版平台 TSOps（分支登记）、`jira-sync`（fe-toolkit 插件的 `/jira-sync-start`、`/jira-sync-test`）、新服务接入助手 `onboard`、本机菜单栏的 `~/.config/dev-services` 登记表。没有这些工具时，跳过对应步骤或换成你自己的。
+- 文中的单号（`DEMO-…`）、仓库名、地址都是占位，来自真实需求的经验已去掉具体信息。
 - 默认分支基线为最新的 `origin/master`。团队使用 `main` 时，在启动需求时明确指定。执行模型也可按本机可用模型覆盖。
 
 完整的拆分规则、会话归组、Jira 优先级与交接模板见 [SKILL.md](SKILL.md)。
