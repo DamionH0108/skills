@@ -104,6 +104,15 @@ User decision 2026-12-01: every control thread keeps `brief` and `needsYou` in i
 3. **Refs.** For each `needsYou` item, every id in `ref` / `refs` must exist under its `refField` (a top-level field or a dotted path; search nested lists too, see `SKILL.md` → `Brief (简报)` rule 2), or else under any of `openQuestions`, `releaseChecklist`, `testIssues`, `risks`, `preMergeReview`, `crossReview`, and be unsettled (status not 已关闭 / 已答 / 已定 / 已拍板 / 已解决 / 已完成 or the like). Otherwise → `引用失效 <ids>`.
 4. **Result.** One value per demand for the report's `简报` column: `正常`, or the findings above joined by `；`. List every non-`正常` demand under 需要用户处理 with the control thread that should fix it.
 
+## Source check
+
+The sweep's half of `SKILL.md` → `Requirement Source Changes`. Report only, except for writing `sourceCheck`.
+
+1. **Snapshot.** No `sourceSnapshot` → `缺原文快照`; skip the rest.
+2. **History.** Read the main ticket's changelog (Atlassian MCP `getJiraIssue` with the changelog expanded, or the issue's change history) and keep the entries after `sourceSnapshot.at` that change `description`, `summary` or attachments.
+3. **Record.** Write `sourceCheck` `{ at, changed, fields, changedAt, by }` in the ledger, in the same commit as the sweep's other ledger lines. When `changed` is already true with the same `changedAt`, leave it.
+4. **Result.** One value per demand for the report's `原文` column: `无变化`, `缺原文快照`, or `改过 <fields>（<changedAt>，<by>）`. List every `改过` under 需要用户处理 with the control thread that should realign.
+
 ## Sweep procedure
 
 Run on the daily scheduled task `mpd-stage-sweep` and whenever the user says 巡检.
@@ -120,7 +129,8 @@ Run on the daily scheduled task `mpd-stage-sweep` and whenever the user says 巡
    - every demand in its scope: run the `Test submission check` (report only), after the stage is settled.
    - every demand except `已上线`: run the `Jira status check` (report only).
    - every demand except `已上线`: run the `Brief check` (report only).
+   - every demand except `已上线`: run the `Source check`.
    - every demand: the ledger's stage field (`Sections` → `The stage field moves with the control thread`). When the control thread moved, or `claudeThreads.control.section` or an older stage field differs from the section the control thread sits in after this run, set them to that section.
 6. Ledger: append one line to that demand's `claudeThreads.notes`, `<date> 巡检：<change>`, and write the stage field from step 5 in the same edit. Before committing, run `git -C ~/projects/mpd-control status --short`; if the file already had someone else's uncommitted edits, do not commit it, just report it. Otherwise `git add` only the demand folders you changed, commit with `【Docs】巡检：<summary>` plus a `Co-Authored-By:` line, and push.
 7. Never: transition or comment in Jira, or run jira-sync; write, edit or post a test-submission note, or edit a ledger's `testSubmission`; edit or commit business repos; delete groups or sections; archive or detach any session; pin or unpin anything except under the P00 rule. The only external write the sweep makes is the `TSOps registration` check.
-8. Report one table: 需求 | 主票状态 | 前端子任务 | 测试子任务 | 各子线程 git (test / master) | 阶段 (before → after) | 提测说明 | 简报 | 本次变更 (including the TSOps result). Then list 无法判定 and 需要用户处理 (a pinned control thread whose stage changed, a refused permission, a ledger with someone else's uncommitted edits, a skipped or failed TSOps registration, a test-submission note that is missing, unposted, stale or misses a repo, a Jira status gap, a brief that is missing, stale or has broken refs; each with the command to run and in which control thread). With no changes, still print the table and say 无变化.
+8. Report one table: 需求 | 主票状态 | 前端子任务 | 测试子任务 | 各子线程 git (test / master) | 阶段 (before → after) | 提测说明 | 简报 | 原文 | 本次变更 (including the TSOps result). Then list 无法判定 and 需要用户处理 (a pinned control thread whose stage changed, a refused permission, a ledger with someone else's uncommitted edits, a skipped or failed TSOps registration, a test-submission note that is missing, unposted, stale or misses a repo, a Jira status gap, a brief that is missing, stale or has broken refs, a requirement source that changed or has no snapshot; each with the command to run and in which control thread). With no changes, still print the table and say 无变化.
