@@ -1,0 +1,92 @@
+# MPD changelog
+
+Newest first, one bullet per rule change. `SKILL.md` keeps only the last-updated date; add new changes here.
+
+## 2026-12-02
+
+- Brief `updatedAt` from git, not the system clock: commit with a placeholder, read the commit's author time, backfill, `commit --amend --no-edit`; amend only before pushing, otherwise a new commit, never a force-push; from DEMO-203's control thread
+- Shared review hub: the MPD console (`http://127.0.0.1:3210/#/<Jira>/review`) is the review hub for every demand, reading the tour, the report, the spine and other notes from fixed paths in the control thread's notes folder; the pages' localStorage marks are saved to `<Jira>-审查/marks.json` (with `marks-log.jsonl`), which the control thread reads directly; relative cross-links switch tabs; no per-demand entry page or port; marks on old ports move only with the user's OK; after DEMO-203 and DEMO-218 each built their own hub
+- Stage field: every section move, by the control thread or the sweep, also sets `claudeThreads.control.section` (and any older stage field) to the bare section name in the same ledger commit, and the sweep fixes a field that differs from the actual section; after the MPD console showed three released demands as 待上线
+- Brief refs to nested records: `refField` may name a section or a dotted path (`preMergeReview`), and readers search for the id anywhere below it, so a pre-merge finding is referenced directly instead of through a stand-in question; the brief check also falls back to `preMergeReview` and `crossReview`; after DEMO-217's Q25
+
+## 2026-12-01
+
+- Test submission timing, after the team notice that the test platform runs cases automatically once the main ticket reaches 开发完成: run `/jira-sync-test` only after the test pipeline has succeeded for every repo merged into `test` in the round; the Test Build Reminder runs it on the last success when the note is already confirmed
+- The user's own development subtask that turns out 无需关注: after one confirmation, set it by hand and, when every development subtask is done, move the main ticket to 开发完成 by hand; the second exception to "the main ticket moves only by linkage"; after the team notice
+- Test Platform Auto-Run: wait for TestFlow's automatic run, start no runs and file no defects from it, read the results in the user's Chrome, triage each case (runs before deployment are not findings; defects checked against code; 需求待确认 matched with openQuestions), record them in `testPlatform` with ids
+- Brief: every control thread keeps `brief` (now / blocked / next, one plain sentence each) and `needsYou` (the user's next actions, each pointing to an open ledger record by id, `refs` when one message covers several, a ready-to-send `message`) in its ledger, updated in the same commit as the change; ledger records get stable ids; the sweep reports a missing or stale brief and broken refs and never writes it; after the MPD console trial
+- Pre-merge check edge cases, after the control threads' receipts: commands only read, lint without `--fix`, and the script flags a command that changes a tracked file; build output deleted before a rerun, never `git clean`; generated files before the type check; the master pass in a separate fresh checkout; branch-only test commands for files the demand adds run at every merge and are not a narrowing
+
+## 2026-11-30
+
+- Pre-merge checks: `scripts/premerge-checks.sh` runs the repo's registered check commands on a clean tree before every merge into develop / test, before the review; only its exit code counts, and the `RESULT` line must name the merged commit; commands picked at START from the repo's scripts, each passing on origin/master, every added unit test run by one, changed only with the user's OK; a failed check blocks the merge unless the user decides otherwise
+- Independent reader: a fresh subagent, never the author or the self-test thread, writes the 需求主线, the risk labels, the uncovered combinations and its findings from one fixed commit, alongside tour pass 1 and before the self-test design; scope not answers, no tour, no known-tradeoffs; the user decides finding by finding and reviews the findings and 高 chapters, the uncovered combinations feed the self-test
+- TSOps checklist item 9, lists matched by position, after DEMO-203
+- Code Tour: chapters grouped by who a failure reaches, with the demand's own API layer first among new code; one-line reasons for risk labels, a confirmed defect never 低; coverage marks from the report; data-entry forms never left uncovered; highlighted lines are explanations, not must-review; a 需求主线 chapter with main flows, a field trace and requirement ids, after DEMO-203
+- Reconciled by the MPD upgrade session: pass 2 also fills coverage marks, a defect confirmed later raises the chapter's label, 已测透 vs 要细看 with the reason, existing tours change only by redoing pass 1 with a new reader and the user's OK; code tour must-review = the reader's findings and 高 chapters, the rest optional and never counted as reviewed; the reader's output at a fixed path, its session on Opus 5.5 + high, the sweep skips independent-reader sessions
+
+## 2026-11-27
+
+- Review of DEMO-203's rules: non-execution child sessions (self-test, cross-review, tool) are marked by ledger role and title prefix and excluded from 【完成】, dev-complete, TSOps and branch sweep checks, and get model and effort passed explicitly instead of inheriting xhigh; one report page per demand at a fixed path, evidence in dated folders; give the user the served address, not the file; one port for the whole notes folder from the first page, and copy storage keys before any port change; server prompt and Handoff Report cover Changing Existing Code; the execution thread serves the local baseline; acceptance rows defined; passed cases are checked only by sampling
+- Self-test report: the user must mark acceptance rows and non-passing cases, passing cases are optional, shown as a default pass that is not stored as the user's mark, and the progress bar counts only the must-review rows, after DEMO-203
+- Review Hub: one local entry with the code tour and the self-test report as two tabs, cross-linked by case id and chapter, the tour's 验证情况 generated from the report's data, after DEMO-203
+- Self-test evidence: a key screenshot per case, passes included; recordings only for timing or for others to watch, Playwright for several clips, tab-share with the user's own clicks for one or two, gif_creator never for timing; a self-test report page the user marks per case; the control thread checks every failure and legacy-behaviour case and samples passes, after DEMO-203
+
+## 2026-11-26
+
+- Pre-merge Review: /code-review high plus the TSOps checklist before every merge into develop or test, TSOps AI review recorded as firstPass and a blocker before pre on the release desk
+- Changing Existing Code: a current-state list and tests that lock the old behaviour before coding, move first and change later, borrowed code counts as a behaviour change, no unbacked 「行为不变」, after DEMO-203
+- Code Tour: two passes, the body before the self-test and 验证情况 filled after each round, discussed in the control thread, after DEMO-203
+- Cross Review: a fresh read-only subagent compares both ends' pushed code before joint debugging and before test submission
+
+## 2026-11-25
+
+- Self-test browser defaults to Claude in Chrome in the user's signed-in Chrome; Playwright only for other engines, fresh visitors and device emulation, after asking the user, after DEMO-210
+
+## 2026-11-24
+
+- Server Execution Thread: onboard and the shared full-stack lessons instead of fe-workflow, contract first, selfcheck and doctor gates, jira-sync also for the user's own server subtask
+- jira-sync-test v1.3.0: the main ticket now goes to 开发完成, not 已提测, and a rerun can push it alone
+- MPD uses fe-toolkit's /jira-sync-start and /jira-sync-test; development subtasks are 前端 / 服务端 / 客户端 / 中间架构; fallback target is 开发完成
+- Test build reminder: wait for the GitLab test pipeline in the background after a merge into `test`, then a desktop notification and message drafts, after DEMO-216
+
+## 2026-11-22
+
+- Shared release desk 上线台 for all `待上线` demands, structured `releaseChecklist`, after DEMO-208
+
+## 2026-11-20
+
+- Self-test thread per demand, after DEMO-208; self-test threads do not count as execution threads for 【完成】, dev-complete, TSOps or the sweep's branch checks
+- Rework return: after a test bug is fixed, deployed and confirmed, restore `【完成】` and move the control thread back to the stage it left in the same turn, after DEMO-204
+
+## 2026-11-19
+
+- jira-sync fallback: with every delivery subtask done, the control thread may move the main ticket to the status jira-sync would set, never 测试中 or later, after one user confirmation, and post jira-sync's test notification
+- Jira status changes go through jira-sync, main ticket moves only by its linkage, replacing the 2026-11-18 rule, after the team notice; sweep checks Jira status lag, report only; sweep checks test-submission notes, report only; fixed ledger `testSubmission` shape
+
+## 2026-11-18
+
+- Jira: subtasks only, never transition the main ticket, after DEMO-212
+
+## 2026-11-17
+
+- Default execution model changed to `claude-opus-5-5` / `xhigh`
+- Gate Intake (门卡转发) added with the `bug-gate` skill
+- TSOps registration widened to every stage move and every sweep, after DEMO-206
+
+## 2026-11-16
+
+- Session rule 2a: control thread must be top-level, no task cards for /mpd, after DEMO-210 / DEMO-212
+
+## 2026-11-15
+
+- TSOps registration on entering 待测试
+
+## 2026-11-12
+
+- Requirement Checklist and blocker rule added after DEMO-205
+
+## 2026-11-09
+
+- Sidebar stages and sweep moved to references/sidebar-stages.md
+- Codex branches removed

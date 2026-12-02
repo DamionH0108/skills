@@ -7,8 +7,10 @@
 | 线程 | 做什么 |
 | --- | --- |
 | 总控 | 记台账、找用户拍板、派活、核实回报、处理 Jira 和通知 |
-| 执行线程 | 一个仓库一个；前端从 `fe-workflow` 开始，服务端先出接口契约 |
-| 自测线程 | 只测不改，Playwright 无头多浏览器，全程录视频 |
+| 执行线程 | 一个仓库一个；前端从 `fe-workflow` 开始，服务端先出接口契约；合进 develop / test 前先跑合并前检查（[scripts/premerge-checks.sh](scripts/premerge-checks.sh)，只认退出码），再做代码审查 |
+| 自测线程 | 只测不改，默认在你已登录的 Chrome 里测，每条用例留关键截图；别的浏览器内核和设备模拟才用 Playwright |
+| 交叉审查 | 只读子代理，联调前和提测前对比前后端已推送的代码 |
+| 独立读者 | 不写代码、不参与自测的子代理，从固定提交写需求主线、标风险、列没覆盖的组合 |
 | 门卡（[bug-gate](../bug-gate/)） | 收测试提的问题，转给对应需求的总控 |
 | 上线台（[release-desk](../release-desk/)） | 所有待上线需求共用，排上线顺序、预演合并冲突、写回滚 |
 | 每日巡检 | 阶段分区、完成标记、发版平台登记、提测说明、Jira 状态，规则在 [references/sidebar-stages.md](references/sidebar-stages.md) |
