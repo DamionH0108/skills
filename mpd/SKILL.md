@@ -114,6 +114,11 @@ User decision 2026-12-02 (「都做吧」, after comparing with a requirements t
 - Other Jira writes: comments on the main ticket (the test-submission note, with the user's confirmation). Reading is always fine. The control thread owns all of these for the demand and aggregates all execution-thread results before the test-submission comment or a test notification.
 - Execution threads must not transition any Jira issue, post the test-submission comment, or notify testers unless the control thread explicitly delegates that action; a delegation covers only running jira-sync for the thread's own subtask.
 - If there is no delivery subtask for the frontend, MPD does not transition anything: report that to the user, and leave the main ticket to its owner.
+- **The test-submission note states only verified behaviour** (user decision 2026-12-02, DEMO-222: 「补进规则」).
+  - Every behaviour, message and limit the note describes maps to a case that passed in the latest self-test round, or to a named unit test.
+  - Anything not tested goes into a 「研发未验证」 list in the note, with the reason, instead of being written as fact.
+  - Before asking to publish, the control thread walks the note's behaviour lines against the self-test report and the tour's 验证情况. A 待测 or 没测 item that the note states as fact blocks publishing until it is tested or moved to 「研发未验证」.
+  - Background: DEMO-221. The DEMO-222 note listed 「列表还没加载完 → 列表还在加载，请稍后再导出」 from reading the code; its case (tour X-10) was never run, and the test platform filed it as a defect the same day.
 - Record every test-submission note in the ledger's `testSubmission`, in this shape, and update it each time the note, its basis or its Jira comment changes (user decision 2026-11-19). The daily sweep reads it (`references/sidebar-stages.md` → `Test submission check`); free text there hides comment ids and basis commits from the sweep.
 
 ```json
@@ -580,6 +585,11 @@ Rounds and usage (user decision 2026-11-20, same quote as the model split):
   - Each row: case id, requirement source (quoting Jira or the linked document), preconditions (group, browser, width, visitor type, login state), steps, expected result.
   - The self-test thread writes it. Execution threads supply facts and known risk points, such as expected entry ids, fallbacks and soft limits.
   - When the demand has a code tour, its 风险与未验证 and 待测 rows are inputs too, and so is every condition combination the independent reader lists as uncovered (`Code Tour` → `Independent reader`). The self-test thread does not do that reading itself.
+  - **Every message and every state gets its own case, and state cases are forced, not waited for** (user decision 2026-12-02, DEMO-222: 「补进规则」).
+    - Each prompt or message that the requirement, the code or the test-submission note promises (for example 「列表还在加载，请稍后再导出」) is its own row, with the condition that triggers it.
+    - Loading, slow-response, failure, timeout and stale-response cases delay or fail the request in the self-test's own tab, long enough to act in that state (for example 10–15 s): wrap `fetch` / `XMLHttpRequest` for that endpoint, or use CDP `Fetch` interception. Remove the hook after the case.
+    - A state case run only on a fast network counts as 没测 (under `没测到的及原因`), never as 通过.
+    - Background: DEMO-221. The code tour listed X-10 「页面刚打开、列表还没返回时点导出」 as 待测, nobody ran it with a slow request, and the test platform caught it by holding the list request for 14.6 s.
   - The control thread checks coverage against Jira and the ledger before the round runs, and shows the user only the rows that need their judgement.
 - **After each round, the control thread records its usage**.
   - Sum the session's `message.usage` from its transcript (`~/.claude/projects/<project-dir>/<session-id>.jsonl`, deduplicated by message id).
@@ -692,6 +702,13 @@ Records and the loop:
 ## Code Tour (代码导读)
 
 User decision 2026-11-26 (DEMO-203): 「写进规则」. The user had asked whether the tour belongs before or after the self-test, and pointed out that its 验证情况 block can only be filled after testing. A code tour is a local HTML page that walks the user through one execution thread's branch chapter by chapter, so the user can review it without reading every line. In DEMO-203 the execution thread built one only after self-test R1 and R2, and after the push. It surfaced a missing validation and an overwrite-on-conflict behaviour that could have become R2 cases. Its line 「其他页面没测，靠开关保证不受影响」, about a site-wide request-layer change, only became an R3 case.
+
+**Fixed template** (user decision 2026-12-02: 「就以它为准固定住 UI」). Until then every tour was a hand-written page with its own styles and layout (DEMO-220's two tours alone had 32 and 24 lines of CSS and different layouts, while DEMO-203's had 644), so the review hub looked different for every demand.
+- Build every tour from `templates/code-tour.html` (this skill's directory; it is DEMO-203's tour, generalised). Copy the whole file into `<Jira>-导读/`, one file per execution repo, and change only three things: the `mpd-basis` meta, `DATA.meta`, and the rest of `DATA`. Never edit its CSS or script, add styles, or restructure the page.
+- `DATA` fields are described in `references/code-tour-data.md`. Everything this section asks for (改动地图, 需求主线, chapters, 改前 / 改后, 验证情况, coverage marks, 想一想, review verdicts) already has a place there.
+- Every jump from the 需求主线 lands on a line (user decision 2026-12-02: 「OK」, after asking what to do when a link opens a chapter that does not show the line). When the reader maps an own-end position to a chapter that does not show that line, the generator adds the line to that chapter as a folded block 「需求主线提到的行」, read from the repo at the tour's commit, and marks the position shown. Details in `references/code-tour-data.md` under **Positions**. DEMO-220's two tours had 30 and 25 such dead ends in their main flows alone.
+- Something the template cannot show goes to the user as a template change, not into one tour.
+- Existing tours stay as they are; the next time one is updated, rebuild it on the template.
 
 Two passes:
 

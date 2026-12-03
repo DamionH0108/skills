@@ -1,0 +1,1526 @@
+<!doctype html>
+<!-- MPD 代码导读模板 code-tour@1（2026-12-02 固定）。
+     用法：整份复制，只改下面两个 meta 的 content 和 DATA；样式和脚本不要动。字段说明见 mpd/references/code-tour-data.md。 -->
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>代码导读</title>
+<meta name="mpd-template" content="code-tour@1">
+<meta name="mpd-basis" content="web@f0e1001">
+<style>
+:root{
+  --bg:#ffffff;--surface:#f7f8fa;--sidebar:#f5f6f8;--raised:#ffffff;
+  --text:#111827;--text-2:#374151;--muted:#6b7280;--line:#e5e7eb;--line-2:#eef0f3;--zebra:#fafbfc;
+  --accent:#2563eb;--accent-soft:#eaf1ff;--on-accent:#ffffff;--on-tone:#ffffff;
+  --code-bg:#fcfcfd;--code-head:#f3f4f6;--add:#e8f6ed;--del:#fdecec;--add-sign:#1a7f37;--del-sign:#c62828;
+  --mark:#fffaeb;--note-bg:#fff4d6;--note-text:#6b4500;--note-bar:#d99a00;
+  --green:#15803d;--green-bg:#e6f4ea;--amber:#b45309;--amber-bg:#fdf1dc;--red:#c62828;--red-bg:#fdeaea;
+  --blue:#1d4ed8;--blue-bg:#e6eeff;--gray:#4b5563;--gray-bg:#eceef1;
+  --risk-high:#d32f2f;--risk-mid:#e8b400;--risk-low:#c9ced6;
+  --purple:#6d28d9;--purple-bg:#f1eaff;--teal:#0f766e;--teal-bg:#dcf3ef;--orange:#c2410c;--orange-bg:#ffedd5;
+  --what-bar:#2563eb;--what-bg:#f1f5ff;--why-bar:#7c3aed;--why-bg:#f5f1ff;--info-bar:#94a3b8;--info-bg:#f6f7f9;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.04);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1216;--surface:#161a20;--sidebar:#12161b;--raised:#171b21;
+  --text:#e8eaed;--text-2:#c4c9d0;--muted:#8d95a0;--line:#2a3039;--line-2:#20252c;--zebra:#14181d;
+  --accent:#6ea8fe;--accent-soft:#16243b;--on-accent:#0b1220;--on-tone:#0f1216;
+  --code-bg:#0c0f13;--code-head:#161b22;--add:#10261a;--del:#2c1517;--add-sign:#56d364;--del-sign:#ff7b72;
+  --mark:#1f1b10;--note-bg:#2a2311;--note-text:#f2cf73;--note-bar:#d4a72c;
+  --green:#56d364;--green-bg:#12291b;--amber:#e3b341;--amber-bg:#2d2512;--red:#ff7b72;--red-bg:#331a1b;
+  --blue:#79b8ff;--blue-bg:#13233b;--gray:#a7afb9;--gray-bg:#232931;
+  --risk-high:#ff6b6b;--risk-mid:#e3b341;--risk-low:#4b535d;
+  --purple:#c4a7ff;--purple-bg:#241a3d;--teal:#5fd4c4;--teal-bg:#10292a;--orange:#ff9f5a;--orange-bg:#33200f;
+  --what-bar:#6ea8fe;--what-bg:#131e30;--why-bar:#b392f0;--why-bg:#1c172e;--info-bar:#5b6573;--info-bg:#161a20;
+  --shadow:none;
+}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;display:flex;min-height:100vh;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* 侧栏 */
+nav{width:272px;flex:none;background:var(--sidebar);border-right:1px solid var(--line);position:sticky;top:0;height:100vh;overflow:auto;padding:20px 12px 24px}
+.brand{font-weight:600;font-size:15px;padding:0 10px 12px}
+.progress{padding:0 10px 14px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.progress-row{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--muted)}
+.progress-row b{color:var(--text);font-weight:600;font-size:13px}
+.track{height:6px;border-radius:999px;background:var(--line);margin-top:6px;overflow:hidden}
+.fill{height:100%;border-radius:999px;background:var(--accent);transition:width .2s}
+.group{font-size:12px;color:var(--muted);letter-spacing:.02em;padding:14px 10px 4px}
+.item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;border-radius:0 6px 6px 0;padding:6px 8px 6px 9px;margin:1px 0;cursor:pointer;font-size:13.5px;line-height:1.45;color:var(--text-2)}
+.item:hover{background:var(--line-2)}
+.item[aria-current=true]{background:var(--accent-soft);color:var(--text);font-weight:600}
+.item.r高{border-left-color:var(--risk-high)}.item.r中{border-left-color:var(--risk-mid)}.item.r低{border-left-color:var(--risk-low)}
+.risk-legend{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:12px;color:var(--muted)}
+.risk-legend span{display:inline-flex;align-items:center;gap:5px}
+.risk-legend i{display:inline-block;width:3px;height:13px;border-radius:1px}
+.risk-legend i.r高{background:var(--risk-high)}.risk-legend i.r中{background:var(--risk-mid)}.risk-legend i.r低{background:var(--risk-low)}
+.item .n{flex:none;width:18px;text-align:right;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.item .n.ok{color:var(--green);font-weight:700}
+.item .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.verdict{flex:none;width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--on-tone)}
+.verdict.v通过{background:var(--green)}.verdict.v有疑问{background:var(--amber)}.verdict.v要改{background:var(--red)}
+
+/* 正文 */
+main{flex:1;min-width:0}
+.page{max-width:920px;margin:0 auto;padding:36px 40px 72px}
+.chead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:24px;line-height:1.4;margin:0;font-weight:650;letter-spacing:.01em}
+.cno{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:32px;padding:0 8px;border-radius:8px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+h2{font-size:16px;margin:28px 0 10px;font-weight:650}
+.muted,.hint{color:var(--muted)}
+.hint{font-size:13px}
+.files{display:flex;gap:6px;overflow-x:auto;white-space:nowrap;margin:12px 0 4px;padding-bottom:4px;scrollbar-width:thin}
+.chip{flex:none;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text-2);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:2px 8px;cursor:default}
+
+/* 提示卡片 */
+.callout{border-left:4px solid var(--info-bar);background:var(--info-bg);border-radius:0 8px 8px 0;padding:10px 16px 12px;margin:14px 0}
+.callout .label{display:block;font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--muted);margin-bottom:2px}
+.callout .body{color:var(--text)}
+.callout.what{border-left-color:var(--what-bar);background:var(--what-bg)}
+.callout.what .label{color:var(--what-bar)}
+.callout.why{border-left-color:var(--why-bar);background:var(--why-bg)}
+.callout.why .label{color:var(--why-bar)}
+
+/* 胶囊标签 */
+.pill{display:inline-flex;align-items:center;justify-content:center;flex:none;height:22px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;line-height:1;white-space:nowrap;background:var(--gray-bg);color:var(--gray)}
+.pill.green{background:var(--green-bg);color:var(--green)}
+.pill.amber{background:var(--amber-bg);color:var(--amber)}
+.pill.red{background:var(--red-bg);color:var(--red)}
+.pill.blue{background:var(--blue-bg);color:var(--blue)}
+.pill.gray{background:var(--gray-bg);color:var(--gray)}
+/* 颜色收着用：只有风险是浅色底块；审查、覆盖是文字标签；读者发现是中性编号。一行里最多一个色块 */
+.pill.must{background:transparent;color:var(--accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 50%,transparent)}
+.pill.plain{background:transparent;color:var(--muted);padding:0 4px}
+.pill.cov-ok{background:transparent;color:var(--green);padding:0 4px}
+.pill.cov-warn{background:transparent;color:var(--amber);padding:0 4px}
+.pill.red-solid{background:var(--red);color:var(--on-tone)}
+.pill.accent-solid{background:var(--accent);color:var(--on-accent)}
+.pill.outline{background:transparent;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.pill.amber-outline{background:transparent;color:var(--amber);box-shadow:inset 0 0 0 1.5px var(--amber)}
+.pill.purple{background:var(--purple-bg);color:var(--purple)}
+.pill.teal{background:var(--teal-bg);color:var(--teal)}
+.pill.orange{background:var(--orange-bg);color:var(--orange)}
+.find{flex:none;align-self:center;font:600 11.5px/20px ui-monospace,SFMono-Regular,Menlo,monospace;padding:0 6px;border-radius:5px;color:var(--text-2);background:var(--gray-bg)}
+/* 分组：全站公用 = 紫，改动的老功能 = 橙，新增 = 青，开始 / 收尾 = 灰 */
+.gdot{display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--gray)}
+.gtag{display:inline-flex;align-items:center;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.gdot.purple{background:var(--purple)}.gdot.orange{background:var(--orange)}.gdot.blue{background:var(--blue)}.gdot.teal{background:var(--teal)}
+ul.items{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--raised)}
+ul.items li{display:flex;gap:12px;align-items:flex-start;padding:10px 14px;border-top:1px solid var(--line-2)}
+ul.items li:first-child{border-top:0}
+ul.items li .pill{min-width:84px;margin-top:2px}
+ul.items li span:last-child{flex:1;min-width:0}
+/* 验证情况：用例 id 链到自测报告 */
+.caselink{font:600 12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent);background:var(--accent-soft);border-radius:5px;padding:1px 6px;margin-right:6px;white-space:nowrap}
+.caselink:hover{text-decoration:underline}
+.vtext{flex:1;min-width:0;overflow-wrap:anywhere}
+.vsrc{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+td .caselinks{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:6px}
+td .caselinks .caselink{margin:0;font-size:11.5px}
+
+/* 表格 */
+.ba-cap{font-size:13px;font-weight:600;color:var(--muted);margin:16px 0 6px}
+.tablewrap{border:1px solid var(--line);border-radius:10px;overflow:auto;background:var(--raised)}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:10px 14px;vertical-align:top;border-top:1px solid var(--line-2)}
+thead th{border-top:0;background:var(--surface);color:var(--muted);font-weight:600;font-size:13px}
+tbody tr:nth-child(even) td{background:var(--zebra)}
+td.c,th.c{text-align:center;white-space:nowrap}
+
+/* 代码块 */
+.toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:24px 0 4px}
+.code{border:1px solid var(--line);border-radius:10px;margin:12px 0 18px;overflow:hidden;background:var(--code-bg);font:12.5px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace}
+.code-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--code-head);border-bottom:1px solid var(--line);font:13px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+.code-file{font:600 12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text)}
+.code-label{color:var(--muted);font-size:12.5px;flex:1 1 220px;min-width:0}
+.row{display:flex}
+.row.add{background:var(--add)}.row.del{background:var(--del)}
+.row.has{box-shadow:inset 3px 0 0 var(--note-bar);cursor:pointer}
+.row.has:not(.add):not(.del){background:var(--mark)}
+.row.has:hover{filter:brightness(.98)}
+.sign{flex:none;width:20px;text-align:center;color:var(--muted);user-select:none}
+.row.add .sign{color:var(--add-sign);font-weight:700}.row.del .sign{color:var(--del-sign);font-weight:700}
+.no{flex:none;width:48px;text-align:right;padding-right:12px;color:var(--muted);user-select:none;font-variant-numeric:tabular-nums}
+.src{white-space:pre-wrap;word-break:break-all;flex:1;padding-right:12px;tab-size:2;color:var(--text)}
+.src.comment{color:var(--muted)}
+.note{margin:0;padding:6px 14px 8px 80px;color:var(--note-text);background:var(--note-bg);border-left:3px solid var(--note-bar);border-bottom:1px solid var(--line-2);font:13.5px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+.gap{display:block;width:100%;text-align:left;border:0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);background:var(--surface);color:var(--accent);padding:4px 12px 4px 80px;cursor:pointer;font:12.5px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+.gap:hover{background:var(--accent-soft)}
+.sep{color:var(--muted);text-align:center;padding:0;background:var(--surface);border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2);font-size:12px;line-height:1.4;user-select:none}
+
+/* 想一想 */
+.qa{border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:10px 0;background:var(--raised);box-shadow:var(--shadow)}
+.qa .q{font-weight:600}
+.qa .a{margin:10px 0 2px;padding:10px 14px;border-radius:8px;background:var(--surface);color:var(--text)}
+.link-btn{margin-top:8px;background:var(--accent-soft);color:var(--accent);border:0;border-radius:6px;padding:4px 12px;font-size:13px;font-weight:600;cursor:pointer}
+
+/* 审查结论 */
+.review{margin:32px 0 0;padding:18px 20px;border:1px solid var(--accent);border-radius:12px;background:var(--accent-soft)}
+.review-title{font-weight:650;font-size:16px}
+.seg{display:inline-flex;margin:12px 0 12px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--raised)}
+.seg button{border:0;border-left:1px solid var(--line);background:none;padding:7px 22px;cursor:pointer;font-weight:600;color:var(--text-2)}
+.seg button:first-child{border-left:0}
+.seg button:hover{background:var(--line-2)}
+.seg button[aria-pressed=true].v通过{background:var(--green);color:var(--on-tone)}
+.seg button[aria-pressed=true].v有疑问{background:var(--amber);color:var(--on-tone)}
+.seg button[aria-pressed=true].v要改{background:var(--red);color:var(--on-tone)}
+textarea{display:block;width:100%;min-height:88px;font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:var(--text);background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:10px 12px;resize:vertical}
+textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+textarea.out{min-height:240px;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--code-bg)}
+
+/* 汇总 */
+.sgroup{border:1px solid var(--line);border-radius:10px;margin:12px 0;overflow:hidden;background:var(--raised)}
+.sgroup-head{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);font-weight:600}
+.sgroup-head .count{color:var(--muted);font-weight:500;font-size:13px}
+.sgroup ul{list-style:none;margin:0;padding:0}
+.sgroup li{padding:9px 14px;border-top:1px solid var(--line-2)}
+.sgroup li .note-text{color:var(--text-2);font-size:14px;margin-top:2px}
+
+/* 底部翻页 */
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:32px;padding-top:20px;border-top:1px solid var(--line)}
+.btn{background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:7px 16px;cursor:pointer;font-size:14px}
+.btn:hover:not(:disabled){background:var(--line-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.btn.primary:hover{filter:brightness(1.05);background:var(--accent)}
+.btn:disabled{opacity:.4;cursor:default}
+.spacer{flex:1}
+
+/* 左右对照 */
+.view{display:inline-flex;margin-left:auto;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--raised)}
+.view button{border:0;border-left:1px solid var(--line);background:none;padding:2px 10px;font-size:12px;cursor:pointer;color:var(--muted)}
+.view button:first-child{border-left:0}
+.view button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);font-weight:600}
+.phead{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);background:var(--surface);font:12px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:var(--muted)}
+.phead span{padding:4px 12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.phead span+span{border-left:1px solid var(--line)}
+.prow{display:grid;grid-template-columns:1fr 1fr}
+.pcell{display:flex;min-width:0}
+.pcell+.pcell{border-left:1px solid var(--line-2)}
+.pcell.del{background:var(--del)}.pcell.add{background:var(--add)}
+.pcell.del .sign{color:var(--del-sign);font-weight:700}.pcell.add .sign{color:var(--add-sign);font-weight:700}
+.pcell.empty{background:repeating-linear-gradient(135deg,var(--surface) 0 6px,var(--code-bg) 6px 12px)}
+.pcell .no{width:44px;padding-right:10px}
+.pcell .sign{width:16px}
+.prow.has{cursor:pointer}
+.prow.has>.pcell:first-child{box-shadow:inset 3px 0 0 var(--note-bar)}
+.prow.has .pcell:not(.add):not(.del):not(.empty){background:var(--mark)}
+.note.split{padding-left:16px}
+.gap.split{padding-left:16px;text-align:center}
+
+.media{margin:12px 0 18px}
+.media-title{font-weight:600;margin-bottom:8px}
+.media-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.media-pair figure{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--raised)}
+.media-pair img,.media-pair video{display:block;width:100%;height:auto;background:#000}
+.media-pair figcaption{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;font-size:13px;color:var(--muted)}
+/* v7：风险理由、覆盖标记、需求编号、需求主线 */
+.riskwhy{margin:8px 0 0;color:var(--text-2);font-size:14px}
+.callout.fix{border-left-color:var(--blue);background:var(--blue-bg)}
+.callout.fix .label{color:var(--blue)}
+.trace-status{margin:0 0 8px;padding:8px 12px;border-radius:8px;background:var(--gray-bg);color:var(--text-2);font-size:14px;display:flex;gap:8px;align-items:baseline}
+.riskwhy b{color:var(--text)}
+.cover-box{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:12px 0;background:var(--raised)}
+.cover-box .cover-head{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text-2);margin-bottom:6px}
+.cover-box ul.items{border:0;border-radius:0;background:none}
+.cover-box ul.items li{padding:6px 0}
+.cover-ok{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text-2);margin:10px 0}
+.req{flex:none;align-self:center;margin:0 6px;padding:0 6px;border-radius:4px;font:600 11px/18px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;background:var(--blue-bg);color:var(--blue)}
+.row.flash,.prow.flash{outline:2px solid var(--accent);outline-offset:-2px}
+.flow,.trace{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0;background:var(--raised)}
+.flow-head,.trace-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.trace-head code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted)}
+.flow-steps{margin:0;padding-left:22px}
+.flow-steps li{margin:3px 0}
+.flow-steps li .loc{margin-left:8px}
+.loc{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap}
+.loc.off{color:var(--muted)}
+.loc.seen::after{content:' ✓';color:var(--green)}
+.flow-steps li.seen{color:var(--text-2)}
+.here-tag{margin-left:8px;padding:0 6px;border-radius:4px;white-space:nowrap;font:600 11px/18px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;background:var(--accent);color:var(--on-accent)}
+.flow-steps li.here,tr.here td{background:var(--accent-soft)}
+.flash-here{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.jump-last{display:inline-block;margin:0 0 8px;border:0;border-radius:6px;padding:4px 12px;background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:600;cursor:pointer}
+.backpill{position:fixed;right:24px;bottom:24px;z-index:60;display:flex;align-items:center;max-width:calc(100vw - 32px);border-radius:999px;background:var(--accent);color:var(--on-accent);box-shadow:0 6px 20px rgba(0,0,0,.22);font:600 14px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+.backpill button{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.backpill .go{min-width:0;padding:10px 6px 10px 16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.backpill .x{flex:none;padding:10px 14px 10px 8px;opacity:.85}
+@media (max-width:860px){.backpill{left:16px;right:16px;bottom:16px}}
+.trace-finding{margin:4px 0 8px;padding:8px 12px;border-radius:8px;background:var(--info-bg);color:var(--text-2);font-size:14px}
+.trace-finding.bad{background:var(--red-bg);color:var(--red)}
+.combos li{margin:8px 0}
+/* 改动地图：短标签列不折行，长文字列占剩下的宽度 */
+.map td,.map th{vertical-align:middle}
+.map td.c,.map th.c{width:1%;white-space:nowrap}
+.map td.c .pill{min-width:56px}
+.map td.title a{color:var(--text);font-weight:600}
+.map td.title .why{margin-top:2px;color:var(--muted);font-size:13px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.finds{display:inline-flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.finds .find{margin:0}
+.map tr.grow td{background:var(--surface);font-size:12.5px;font-weight:600;color:var(--text-2);padding:6px 14px}
+.chead .req{align-self:center}
+/* 一处挂多个位置、读者发现明细、章节讲解 */
+.locs{display:inline-flex;flex-wrap:wrap;gap:2px 12px}
+.loc.other{color:var(--muted);font-style:normal}
+.loc.other::before{content:'另一端 · ';color:var(--muted)}
+.flow.other .loc.other::before{content:none}
+.chlinks{display:inline-flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
+.chlink{white-space:nowrap}
+.chlink.seen::after,.poslist a.seen::after{content:' ✓';color:var(--green)}
+.poslist .pos{font:12px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text-2);white-space:nowrap}
+.flowbox td,.fieldbox td{padding:8px 12px}
+.flowbox td:nth-child(3){white-space:nowrap}
+.poslist .pos a{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.poslist .pos a:hover{color:var(--accent);text-decoration-color:currentColor}
+.poslist .pos.other,.poslist .pos.far{color:var(--muted)}
+.poslist .pos.far{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;cursor:help}
+.reqsrc{margin-top:2px;font-size:12.5px;color:var(--muted)}
+.chlink.noline,.poslist .pos a.noline,a.loc.noline{text-decoration:underline dashed;text-decoration-color:var(--muted);text-underline-offset:4px}
+.missnote{margin:14px 0;padding:10px 14px;border:1px dashed var(--line);border-radius:10px;background:var(--surface);color:var(--text-2);font-size:14px;line-height:1.7}
+.missnote b{display:block;color:var(--text);margin-bottom:2px}
+.missnote code{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text);overflow-wrap:anywhere}
+.missnote .link-btn{margin-left:8px}
+.foldblock{margin:14px 0}
+.foldblock>summary{cursor:pointer;padding:6px 2px;font-size:14px;color:var(--text-2)}
+.foldblock>.code{margin-top:6px}
+.herewrap{white-space:nowrap}
+.herewrap .here-tag{margin-left:6px}
+.poslist .pos.other::after{content:'（另一端）';font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+.peerlink{margin-left:8px;font-weight:600}
+.flowbox,.fieldbox{margin:10px 0}
+.flowbox>summary,.fieldbox>summary{cursor:pointer;padding:6px 2px;font-size:15px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.flowbox>summary,.fieldbox>summary{list-style:none}
+.flowbox>summary::-webkit-details-marker,.fieldbox>summary::-webkit-details-marker{display:none}
+.flowbox>summary::before,.fieldbox>summary::before{content:'▸';color:var(--muted);font-size:12px;transition:transform .15s;align-self:center}
+.flowbox[open]>summary::before,.fieldbox[open]>summary::before{transform:rotate(90deg)}
+.flowbox>summary .cnt{margin-left:auto;color:var(--muted);font-size:12.5px}
+.fieldbox>summary code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted)}
+.flowbox .tablewrap,.fieldbox .tablewrap{margin-top:4px}
+.fieldnote{margin:4px 2px 8px;font-size:14px;color:var(--text-2)}
+.bad-text{color:var(--red)}
+.fieldbox>summary .bad-text{font-size:12.5px}
+.st-warn{color:var(--amber)}
+.st-bad{color:var(--red);font-weight:600}
+.st-muted{color:var(--muted)}
+.plainlist{margin:0;padding-left:22px}
+.plainlist li{margin:6px 0}
+.inline-pos{display:block;margin-top:2px}
+.othernote{margin-top:24px}
+.fcard{border:1px solid var(--line);border-left:3px solid color-mix(in srgb,var(--red) 70%,transparent);border-radius:0 10px 10px 0;background:var(--raised);padding:10px 14px;margin:10px 0}
+.fcard-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.frow{display:flex;gap:12px;padding:3px 0;font-size:14px}
+.frow .fk{flex:none;width:64px;color:var(--muted)}
+.frow .fv{flex:1;min-width:0;overflow-wrap:anywhere}
+.callout.explain .body{white-space:pre-line}
+.incon{display:flex;gap:10px;align-items:baseline}
+.nowrap{white-space:nowrap}
+
+@media (max-width:860px){
+  .media-pair{grid-template-columns:1fr}
+  body{display:block}
+  nav{width:auto;height:auto;position:static;border-right:0;border-bottom:1px solid var(--line)}
+  .page{padding:20px 16px 48px}
+  .no{width:36px;padding-right:8px}
+  .note,.gap{padding-left:16px}
+}
+</style></head><body>
+<nav><div class="brand" id="brand">代码导读</div><div id="progress" class="progress"></div><div id="list"></div></nav>
+<main><div id="main" class="page"></div></main>
+<script>
+// 只改这一段：导读的全部内容。字段说明见 mpd/references/code-tour-data.md
+const DATA = {
+ "meta": {
+  "key": "ABC-123",
+  "name": "会员订阅改版",
+  "repo": "web"
+ },
+ "rev": "f0e1001",
+ "version": "v1-2026-12-02",
+ "oldTitles": [],
+ "intro": {
+  "title": "开始前：怎么读",
+  "what": "先看第 1 章「需求主线」，再按「失败影响到谁」往下读：先全站公用代码，再改动的老功能，最后是新增代码。每章标题旁有风险等级和一句理由，还有覆盖标记：「已测透」可以快速看，「要细看」列出哪几条没测透。每章先看「做什么」「为什么」，改了老功能的章节还有「改之前 / 改之后」；再看代码，黄边的行可以点开讲解；然后看「验证情况」和「风险」，「想一想」的答案默认折叠。每章末尾选审查结论、写备注，最后一页汇总成清单，可以复制发给总控。",
+  "flow": "入口一句话：会员页点「开通」打开订阅弹窗，选套餐后下单；会员状态接口决定页面上显示的到期和续费时间。",
+  "tags": [
+   [
+    "发现的问题",
+    "读代码确认的缺陷，本次还没改"
+   ],
+   [
+    "未实测",
+    "只读过代码，没有在页面或接口上验证"
+   ],
+   [
+    "需回归",
+    "改动了原有功能，提测时要重点测"
+   ],
+   [
+    "已知",
+    "有意这样做，或影响小、暂不处理"
+   ]
+  ],
+  "vtags": [
+   [
+    "通过",
+    "自测或联调测过，结果符合预期"
+   ],
+   [
+    "部分",
+    "测了一部分，或只用模拟数据测过"
+   ],
+   [
+    "已修未复测",
+    "发现问题后改了，有单测，但页面还没重新测"
+   ],
+   [
+    "没测",
+    "还没测过"
+   ]
+  ],
+  "base": "代码取自分支当前提交，与基线 master f0e1002 对比。",
+  "highlight": "黄边的行表示「这里有讲解」，是作者挑的，不表示「必须审」。贴出来的每一段代码都要从头到尾审一遍。",
+  "ctags": [
+   [
+    "已测透",
+    "每项计划检查都通过，改了老功能的也和基线对比过；可以快速看"
+   ],
+   [
+    "要细看",
+    "有只读过代码、没测、有问题，或没有用例覆盖的组合；章首列出是哪几条"
+   ]
+  ],
+  "reqnote": "代码行尾的 R1、R2 是需求编号，对应 Jira 描述里的条目。"
+ },
+ "steps": [
+  {
+   "title": "需求主线：主流程和字段追踪",
+   "key": "spine",
+   "risk": "—",
+   "riskWhy": null,
+   "group": "开始",
+   "files": [],
+   "what": "把需求串起来看：每条主流程按步骤链到对应章节和行号；字段追踪列出同一个字段在显示、校验、提交、回填各处的条件；最后列出没有用例覆盖的条件组合。",
+   "why": "这一章由独立读者评审代码后写出（<单号>-需求主线/spine.json），不是写代码的人写的，用来减少作者的盲区。",
+   "risks": [],
+   "qa": [],
+   "list": null,
+   "ba": null,
+   "verified": null,
+   "spine": {
+    "basis": [
+     {
+      "repo": "web",
+      "commit": "f0e1001"
+     },
+     {
+      "repo": "api",
+      "commit": "f0e1003"
+     }
+    ],
+    "head": "f0e1001",
+    "flows": [
+     {
+      "name": "开通会员（前端）",
+      "repo": "web",
+      "steps": [
+       {
+        "text": "会员页点「开通」，打开订阅弹窗",
+        "file": "src/views/membership/PlanDialog.vue",
+        "line": 2,
+        "page": 3,
+        "shown": true,
+        "mark": "",
+        "line0": 2
+       },
+       {
+        "text": "弹窗读套餐列表（GET /membership/plans）",
+        "file": "src/views/membership/PlanDialog.vue",
+        "line": 3,
+        "page": 3,
+        "shown": true,
+        "mark": "",
+        "line0": 3,
+        "also": [
+         {
+          "file": "src/api/membership.ts",
+          "line": 11,
+          "page": 2,
+          "shown": true,
+          "mark": "",
+          "line0": 11
+         }
+        ]
+       },
+       {
+        "text": "下单后刷新会员状态，续费时间按北京时间显示",
+        "file": "src/api/membership.ts",
+        "line": 12,
+        "page": 2,
+        "shown": true,
+        "mark": "",
+        "line0": 12
+       }
+      ]
+     },
+     {
+      "name": "下单与续费时间（服务端）",
+      "repo": "api",
+      "steps": [
+       {
+        "text": "创建订阅，写入续费时间",
+        "file": "internal/membership/subscribe.go",
+        "line": 58
+       },
+       {
+        "text": "状态接口返回 renewAt（UTC）",
+        "file": "internal/membership/status.go",
+        "line": 40
+       }
+      ]
+     }
+    ],
+    "fields": [
+     {
+      "field": "renewAt",
+      "label": "续费时间",
+      "repo": "web",
+      "consistent": true,
+      "finding": "",
+      "status": null,
+      "places": [
+       {
+        "role": "显示",
+        "condition": "按北京时间格式化，带「北京时间」",
+        "file": "src/api/membership.ts",
+        "line": 12,
+        "page": 2,
+        "shown": true,
+        "mark": "",
+        "line0": 12
+       },
+       {
+        "role": "接口",
+        "condition": "服务端返回 UTC 时间字符串",
+        "file": "internal/membership/status.go",
+        "line": 40,
+        "repo": "api"
+       }
+      ]
+     }
+    ],
+    "fieldInconsistencies": [
+     {
+      "text": "优惠券过期：前端按北京时间提示「今晚 23:59 过期」，服务端校验用 UTC，北京时间 8 点前下单会被判已过期",
+      "where": [
+       {
+        "file": "src/api/membership.ts",
+        "line": 12,
+        "page": 2,
+        "shown": true,
+        "mark": "",
+        "line0": 12
+       },
+       {
+        "file": "internal/coupon/check.go",
+        "line": 22,
+        "repo": "api"
+       }
+      ]
+     }
+    ],
+    "findings": [
+     {
+      "id": "F1",
+      "severity": "中",
+      "page": 2,
+      "symptom": "续费时间在海外时区下比实际早一天显示",
+      "trigger": "浏览器时区设为 UTC-8，打开会员页",
+      "where": [
+       {
+        "file": "src/api/membership.ts",
+        "line": 12,
+        "page": 2,
+        "shown": true,
+        "mark": "",
+        "line0": 12
+       }
+      ],
+      "note": "已改成统一按北京时间显示，待海外时区实测"
+     }
+    ],
+    "reqIds": [
+     {
+      "id": "R1",
+      "text": "支持按月、按年开通",
+      "source": "Jira 3.1",
+      "status": "已完成",
+      "where": [
+       {
+        "file": "src/views/membership/PlanDialog.vue",
+        "line": 3,
+        "page": 3,
+        "shown": true,
+        "mark": "",
+        "line0": 3
+       }
+      ],
+      "note": ""
+     },
+     {
+      "id": "R2",
+      "text": "续费时间按北京时间显示",
+      "source": "Jira 3.2",
+      "status": "部分完成",
+      "where": [
+       {
+        "file": "src/api/membership.ts",
+        "line": 12,
+        "page": 2,
+        "shown": true,
+        "mark": "",
+        "line0": 12
+       },
+       {
+        "file": "internal/membership/status.go",
+        "line": 40,
+        "repo": "api"
+       }
+      ],
+      "note": "海外时区没实测"
+     },
+     {
+      "id": "R3",
+      "text": "续费前一天提醒",
+      "source": "Jira 3.4",
+      "status": "不属于本仓库",
+      "where": [
+       {
+        "file": "internal/notify/renew.go",
+        "line": 15,
+        "repo": "api"
+       }
+      ],
+      "note": "服务端定时任务"
+     }
+    ],
+    "uncovered": [
+     {
+      "field": "renewAt",
+      "combo": "海外时区 × 年度套餐",
+      "note": "只读过代码"
+     }
+    ]
+   },
+   "fixNote": null,
+   "blocks": [],
+   "media": null,
+   "mediaNote": null,
+   "cover": null
+  },
+  {
+   "title": "会员状态接口：续费时间按北京时间",
+   "key": "status-api",
+   "review": "必审",
+   "findings": [
+    {
+     "id": "F1",
+     "severity": "中",
+     "symptom": "续费时间在海外时区下比实际早一天显示",
+     "trigger": "浏览器时区设为 UTC-8，打开会员页",
+     "where": [
+      {
+       "file": "src/api/membership.ts",
+       "line": 12,
+       "page": 2,
+       "shown": true,
+       "mark": "",
+       "line0": 12
+      }
+     ],
+     "note": "已改成统一按北京时间显示，待海外时区实测"
+    }
+   ],
+   "risk": "中",
+   "riskWhy": "会员页、续费提醒都读这个字段；改错会显示错的续费日期",
+   "group": "改动的老功能",
+   "files": [
+    "src/api/membership.ts"
+   ],
+   "what": "会员状态接口返回的续费时间，统一换成北京时间再给页面用，页面上写明时区。",
+   "why": "前端展示和服务端校验要用同一个时间（Q3 的默认做法），不然海外用户会看到「还没到期」却续费失败。",
+   "cover": {
+    "mark": "要细看",
+    "reasons": [
+     [
+      "未实测",
+      "海外时区只读过代码，没有在页面上切时区测"
+     ]
+    ]
+   },
+   "ba": [
+    [
+     "续费时间按浏览器时区显示",
+     "按北京时间显示，并标注「北京时间」",
+     "通过",
+     [
+      [
+       "G3",
+       "../ABC-123-自测/report.html#G3"
+      ]
+     ]
+    ],
+    [
+     "不变：未登录时不请求状态接口",
+     "不变，仍然不请求",
+     "通过",
+     []
+    ]
+   ],
+   "blocks": [
+    {
+     "label": "getStatus：续费时间换成北京时间",
+     "file": "src/api/membership.ts",
+     "oldFile": "src/api/membership.ts",
+     "type": "diff",
+     "isNew": false,
+     "reqs": {
+      "3": [
+       "R2"
+      ]
+     },
+     "rows": [
+      [
+       " ",
+       10,
+       "export async function getStatus() {",
+       null,
+       10
+      ],
+      [
+       "-",
+       11,
+       "  return http.get('/membership/status');",
+       null
+      ],
+      [
+       "+",
+       11,
+       "  const res = await http.get('/membership/status');",
+       null
+      ],
+      [
+       "+",
+       12,
+       "  return { ...res, renewAt: toBeijing(res.renewAt) };",
+       "续费时间统一换成北京时间；toBeijing 先按 ISO 解析，带时区的字符串换算结果不变。"
+      ],
+      [
+       " ",
+       13,
+       "}",
+       null,
+       12
+      ],
+      [
+       "…",
+       3,
+       [
+        [
+         " ",
+         14,
+         "",
+         null,
+         13
+        ],
+        [
+         " ",
+         15,
+         "export function toBeijing(iso: string) {",
+         null,
+         14
+        ],
+        [
+         " ",
+         16,
+         "  return dayjs(iso).tz('Asia/Shanghai').format('YYYY-MM-DD HH:mm');",
+         null,
+         15
+        ]
+       ]
+      ],
+      [
+       " ",
+       17,
+       "}",
+       null,
+       16
+      ]
+     ]
+    }
+   ],
+   "verified": [
+    [
+     "通过",
+     "续费时间显示正确，并标注「北京时间」",
+     [
+      [
+       "G3",
+       "../ABC-123-自测/report.html#G3"
+      ]
+     ],
+     "report"
+    ],
+    [
+     "没测",
+     "海外时区（只读过代码）",
+     [],
+     "manual"
+    ]
+   ],
+   "risks": [
+    [
+     "需回归",
+     "会员页、续费提醒弹窗都读这个字段，提测时一起测"
+    ],
+    [
+     "未实测",
+     "海外时区"
+    ]
+   ],
+   "qa": [
+    [
+     "如果服务端已经返回带时区的时间，这里会不会重复换算？",
+     "不会：toBeijing 先按 ISO 解析，带时区的字符串换算后还是同一个时刻。"
+    ]
+   ],
+   "list": null,
+   "spine": null,
+   "fixNote": null,
+   "media": null,
+   "mediaNote": null,
+   "explain": [
+    "这一章只改了一个函数：接口拿到续费时间后，先换成北京时间再交给页面。",
+    "页面上所有显示续费时间的地方都读这个函数的返回值，所以改一处就全改了；风险在于还有没有地方绕过它直接读接口。"
+   ]
+  },
+  {
+   "title": "订阅弹窗：按月、按年两种套餐",
+   "key": "plan-dialog",
+   "review": "选看",
+   "findings": [],
+   "risk": "低",
+   "riskWhy": "新弹窗，不影响老功能",
+   "group": "新增代码",
+   "files": [
+    "src/views/membership/PlanDialog.vue"
+   ],
+   "what": "会员页点「开通」打开弹窗，选按月或按年，再点「立即开通」下单。",
+   "why": "套餐列表由接口返回，前端不写死价格，后台改价不用发版。",
+   "cover": {
+    "mark": "已测透",
+    "reasons": []
+   },
+   "blocks": [
+    {
+     "label": "弹窗模板：套餐来自接口",
+     "file": "src/views/membership/PlanDialog.vue",
+     "type": "code",
+     "isNew": true,
+     "rows": [
+      [
+       "+",
+       1,
+       "<template>",
+       null
+      ],
+      [
+       "+",
+       2,
+       "  <el-dialog v-model=\"visible\" title=\"开通会员\">",
+       null
+      ],
+      [
+       "+",
+       3,
+       "    <plan-card v-for=\"p in plans\" :key=\"p.type\" :plan=\"p\" @select=\"pick\" />",
+       "套餐来自 GET /membership/plans，不写死价格"
+      ],
+      [
+       "+",
+       4,
+       "  </el-dialog>",
+       null
+      ],
+      [
+       "+",
+       5,
+       "</template>",
+       null
+      ]
+     ]
+    }
+   ],
+   "verified": [
+    [
+     "通过",
+     "按月、按年都能下单",
+     [
+      [
+       "G1",
+       "../ABC-123-自测/report.html#G1"
+      ],
+      [
+       "G2",
+       "../ABC-123-自测/report.html#G2"
+      ]
+     ],
+     "report"
+    ]
+   ],
+   "risks": [
+    [
+     "已知",
+     "年度套餐中途升级的差价还没定（Q4），先按天折算"
+    ]
+   ],
+   "qa": [],
+   "ba": null,
+   "list": null,
+   "spine": null,
+   "fixNote": null,
+   "media": null,
+   "mediaNote": null
+  },
+  {
+   "title": "其余改动清单",
+   "key": "rest",
+   "risk": "—",
+   "riskWhy": null,
+   "group": "收尾",
+   "files": [],
+   "what": "样式、常量这类不需要逐行看的改动列在这里。",
+   "why": "",
+   "list": [
+    [
+     "会员页样式微调",
+     "src/views/membership/index.less",
+     "12"
+    ],
+    [
+     "套餐类型常量",
+     "src/constants/plans.ts",
+     "8"
+    ]
+   ],
+   "risks": [],
+   "qa": [],
+   "ba": null,
+   "verified": null,
+   "spine": null,
+   "fixNote": null,
+   "blocks": [],
+   "media": null,
+   "mediaNote": null,
+   "cover": null
+  }
+ ]
+};
+const PAGES = [{ intro: true, title: DATA.intro.title, risk: '—' }, ...DATA.steps, { summary: true, title: '审查结论汇总', risk: '—' }];
+const OPTS = ['通过', '有疑问', '要改'];
+const GROUPS = (() => { const g = []; PAGES.forEach((p, i) => { const name = p.intro ? '开始' : p.summary ? '收尾' : (p.group || '其他'); const last = g[g.length - 1]; if (last && last[0] === name) last[2] = i; else g.push([name, i, i]) }); return g })();
+const TONE = { 通过: 'green', 部分: 'amber', 已修未复测: 'blue', 没测: 'gray', 有问题: 'red', 发现的问题: 'red', 未实测: 'amber', 需回归: 'blue', 已知: 'gray',
+  有疑问: 'amber', 要改: 'red', 未填写: 'gray', 高: 'red', 中: 'amber', 低: 'outline', '—': 'outline', 新增: 'green', 新旧对照: 'blue', 当前代码: 'gray',
+  已测透: 'cov-ok', 要细看: 'cov-warn', 无用例覆盖: 'amber', 只读过代码: 'gray', 一致: 'green', 清单: 'outline', 待评: 'outline', 待独立评审填入: 'outline',
+  必审: 'must', 选看: 'plain',
+  已完成: 'green', 部分完成: 'amber', 需运行时确认: 'blue', 不属于本仓库: 'outline', 没找到: 'red', 未标: 'outline' };
+const groupTone = g => /全站|公共|公用/.test(g || '') ? 'purple' : /老功能|改动/.test(g || '') ? 'blue' : /新增/.test(g || '') ? 'teal' : 'gray';
+// 改动地图：「读者发现」「审查」两列只在有章节填了时出现
+function mapTable() {
+  const hasFind = DATA.steps.some(s => (s.findings || []).length), hasReview = DATA.steps.some(s => s.review);
+  const cols = [['章', 'c'], ['章节和风险理由', 'title'], ['风险', 'c'], ...(hasFind ? [['读者发现', 'c']] : []), ...(hasReview ? [['审查', 'c']] : []), ['覆盖', 'c']];
+  const rows = DATA.steps.map((s, k) => [
+    el('a', { href: '#ch' + (k + 1), textContent: k + 1 }),
+    el('div', {}, el('a', { href: '#ch' + (k + 1), textContent: s.title }),
+      s.risk !== '待评' && s.riskWhy ? el('div', { className: 'why', textContent: s.riskWhy, title: s.riskWhy }) : null),
+    pill(riskText(s.risk), TONE[s.risk]),
+    ...(hasFind ? [(s.findings || []).length ? el('span', { className: 'finds' }, ...s.findings.map(f => el('span', { className: 'find', textContent: fid(f), title: '独立读者发现的问题' }))) : '—'] : []),
+    ...(hasReview ? [s.review ? pill(s.review) : '—'] : []),
+    s.cover ? coverPill(s.cover.mark) : '—']);
+  return el('div', { className: 'tablewrap' }, el('table', { className: 'map' },
+    el('thead', {}, el('tr', {}, ...cols.map(([h, c]) => el('th', { className: c, textContent: h })))),
+    el('tbody', {}, ...rows.flatMap((r, k) => {
+      const g = DATA.steps[k].group, prev = k ? DATA.steps[k - 1].group : null;
+      const head = g !== prev ? [el('tr', { className: 'grow' }, el('td', { colSpan: cols.length }, el('span', { className: 'gdot ' + groupTone(g) }), g || '其他'))] : [];
+      return [...head, el('tr', {}, ...r.map((v, i) => el('td', { className: cols[i][1] }, v)))];
+    }))));
+}
+// 风险标签文字：spine.json 没给的章显示「待独立评审填入」
+const riskText = (r, prefix = '') => r === '—' ? '清单' : r === '待评' ? '待独立评审填入' : prefix + r;
+const ICON = { 通过: '✓', 有疑问: '?', 要改: '!' };
+// 存储 KEY 和数据格式与旧版一致：{ cur, done: [章号], review: { 章号: { v, note } } }
+// 存储按「单号 + 仓库」分开，同一台电脑上多份导读互不影响
+const KEY = `mpd-tour:${DATA.meta.key}:${DATA.meta.repo}`;
+const BACKUP_KEY = `${KEY}:backup`;
+const MIGRATED_KEY = `${KEY}:migrated`;
+document.title = `${DATA.meta.key} ${DATA.meta.name} · 代码导读（${DATA.meta.repo}）`;
+document.getElementById('brand').textContent = `${DATA.meta.key} 代码导读 · ${DATA.meta.repo}`;
+(function migrate() {
+  try {
+    if (!(DATA.oldTitles || []).length || localStorage.getItem(MIGRATED_KEY) === DATA.version) return;
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      if (localStorage.getItem(BACKUP_KEY) === null) localStorage.setItem(BACKUP_KEY, raw);
+      const old = JSON.parse(raw) || {};
+      const byTitle = new Map(PAGES.map((p, i) => [p.title, i]));
+      const map = n => { const t = DATA.oldTitles[n]; return t !== undefined && byTitle.has(t) ? byTitle.get(t) : null };
+      const next = { cur: map(old.cur) ?? 0, done: [...new Set((old.done || []).map(map).filter(n => n !== null))], review: {} };
+      Object.entries(old.review || {}).forEach(([k, v]) => { const n = map(+k); if (n !== null) next.review[n] = v });
+      localStorage.setItem(KEY, JSON.stringify(next));
+    }
+    localStorage.setItem(MIGRATED_KEY, DATA.version);
+  } catch (e) {}
+})();
+let state = { cur: 0, done: [], review: {} };
+try { state = Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')) } catch (e) {}
+state.review = state.review || {};
+const rv = i => state.review[i] || { v: '', note: '' };
+let showAll = false;
+const open = new Set(), openGaps = new Set(), openAns = new Set(), openFolds = new Set();
+// 从别处跳到「某章某一行」，但这一章没贴出这一行：记下来，在章首给一段说明，不让人对着一章代码找不到
+let miss = null;
+// 新旧对照的看法（单栏 / 左右对照）对所有代码块生效，单独存，不放进审查结论的数据里
+const VIEW_KEY = 'mpd-tour-diff-view';
+let diffView = 'unified';
+try { if (localStorage.getItem(VIEW_KEY) === 'split') diffView = 'split' } catch (e) {}
+const setView = v => { diffView = v; try { localStorage.setItem(VIEW_KEY, v) } catch (e) {} render() };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)) } catch (e) {} };
+// 从需求主线点位置跳去看代码：记下从哪一步来，代码页右下角给「回到」按钮，浏览器后退也回到那一步。
+// 点过的位置打勾、最后点的那一步标「上次看到这里」。单独存，不放进审查结论的数据里；spine 换了版本就清掉。
+const SEEN_KEY = `${KEY}:spine-seen`, BACK_KEY = `${KEY}:spine-back`;
+let seen = { basis: '', refs: [], last: '', lastLabel: '' };
+try { seen = Object.assign(seen, JSON.parse(localStorage.getItem(SEEN_KEY) || '{}')) } catch (e) {}
+const saveSeen = () => { try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen)) } catch (e) {} };
+let back = null;
+try { back = JSON.parse(sessionStorage.getItem(BACK_KEY) || 'null') } catch (e) {}
+const setBack = b => { back = b; try { b ? sessionStorage.setItem(BACK_KEY, JSON.stringify(b)) : sessionStorage.removeItem(BACK_KEY) } catch (e) {} };
+function leaveFrom(ref, label) {
+  setBack({ page: state.cur, y: scrollY, ref, label });
+  if (!seen.refs.includes(ref)) seen.refs.push(ref);
+  seen.last = ref; seen.lastLabel = label; saveSeen();
+}
+function showRef(ref, y) {
+  const node = document.querySelector(`[data-ref="${CSS.escape(ref)}"]`);
+  for (let d = node && node.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
+  const box = node && (node.closest('li, tr') || node);
+  if (box) { box.scrollIntoView({ block: 'center' }); box.classList.add('flash-here'); setTimeout(() => box.classList.remove('flash-here'), 2400) }
+  else if (y != null) scrollTo(0, y);
+}
+function returnBack() { const b = back; if (!b) return; setBack(null); go(b.page); showRef(b.ref, b.y) }
+const backPill = () => el('div', { className: 'backpill' },
+  el('button', { className: 'go', textContent: '← 回到：' + back.label, title: '回到点过来的那一步（浏览器后退也可以）', onclick: returnBack }),
+  el('button', { className: 'x', textContent: '×', title: '不回去了', onclick: () => { setBack(null); render() } }));
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k !== null && k !== undefined && k !== false)); return n };
+const base = p => p.split('/').pop();
+const pill = (t, tone) => el('span', { className: 'pill ' + (tone || TONE[t] || 'gray'), textContent: t });
+const coverPill = m => pill((m === '已测透' ? '✓ ' : '! ') + m, TONE[m]);
+const fid = f => (typeof f === 'string' ? f : f.id);
+// 位置文字：对象 { file, line } 或字符串 'file:line'
+const whereText = w => (typeof w === 'string' ? w : `${base(w.file || '')}:${w.line}`);
+// 读者发现明细：严重程度、现象、触发条件、位置、说明；只有编号（字符串）的不画卡片
+function findingCard(f, withChapter) {
+  if (!f || typeof f === 'string') return null;
+  const where = (f.where || []).map(w => typeof w !== 'string' && w.page
+    ? el('a', { className: 'loc' + (w.shown ? '' : ' noline'), href: `#ch${w.page}` + (w.file && w.line && w.mark !== 'gone' ? `:${base(w.file)}:${w.line}` : ''), textContent: whereText(w), title: (w.file || '') + (w.shown ? '' : '（这一章没贴出这一行，跳过去会说明在哪里看）') })
+    : el('span', { className: 'loc' + (typeof w !== 'string' && w.repo && !sameRepo(w.repo) ? ' other' : ''), textContent: whereText(w) }));
+  return el('div', { className: 'fcard' },
+    el('div', { className: 'fcard-head' }, el('span', { className: 'find', textContent: f.id }), f.severity ? pill(f.severity, TONE[f.severity] || 'red') : null,
+      withChapter && f.page ? el('a', { className: 'loc', href: '#ch' + f.page, textContent: `第 ${f.page} 章` }) : null),
+    ...[['现象', f.symptom], ['触发条件', f.trigger]].filter(([, v]) => v).map(([k, v]) => el('div', { className: 'frow' }, el('span', { className: 'fk', textContent: k }), el('span', { className: 'fv', textContent: v }))),
+    where.length ? el('div', { className: 'frow' }, el('span', { className: 'fk', textContent: '位置' }), el('span', { className: 'fv locs' }, ...where)) : null,
+    f.note ? el('div', { className: 'frow' }, el('span', { className: 'fk', textContent: '说明' }), el('span', { className: 'fv', textContent: f.note })) : null);
+}
+// 本导读的仓库：位置带的 repo 和它不一样，就是「另一端」
+const sameRepo = r => !r || !DATA.meta.repo || r === DATA.meta.repo || DATA.meta.repo.endsWith(r) || r.endsWith(DATA.meta.repo);
+const callout = (label, text, kind = '') => text ? el('div', { className: 'callout ' + kind }, el('span', { className: 'label', textContent: label }), el('div', { className: 'body', textContent: text })) : null;
+const items = list => el('ul', { className: 'items' }, ...list.map(([t, txt]) => el('li', {}, pill(t), el('span', { textContent: txt }))));
+const table = (heads, rows, center = []) => el('div', { className: 'tablewrap' }, el('table', {},
+  el('thead', {}, el('tr', {}, ...heads.map((h, i) => el('th', { className: center.includes(i) ? 'c' : '', textContent: h })))),
+  el('tbody', {}, ...rows.map(r => el('tr', {}, ...r.map((c, i) => el('td', { className: center.includes(i) ? 'c' : '' }, c)))))));
+// 验证情况：[标签, 文字, [[用例 id, 报告地址]], 来源]。来源 report = 由自测报告生成；manual = 导读手写（单测、待测项），可带链接但状态不来自报告
+const caseLink = ([id, href]) => el('a', { className: 'caselink', href, title: `在自测报告里看 ${id}` }, id);
+const vitems = list => el('ul', { className: 'items' }, ...list.map(([t, txt, links = [], src]) => el('li', {}, pill(t),
+  el('span', { className: 'vtext' }, ...links.map(caseLink), txt, src === 'manual' ? el('span', { className: 'vsrc', textContent: '导读手写，状态不来自报告' }) : null))));
+const reviewable = p => !p.intro && !p.summary && p.risk !== '—';
+// 章节锚点 #ch<页号>：审查入口和自测报告用它跳到某一章；翻页时同步地址，不新增历史记录
+const hashTarget = () => { let h = location.hash; try { h = decodeURIComponent(h) } catch (e) {} const m = /^#ch(\d+)(?::([^:]+):(\d+))?$/.exec(h); return m && +m[1] < PAGES.length ? { n: +m[1], file: m[2] || null, line: m[3] ? +m[3] : null } : null };
+const hashPage = () => { const t = hashTarget(); return t ? t.n : null };
+// 定位到某一行：先展开包着它的「相同代码」折叠段，再滚过去并闪一下
+const rowHas = (r, line) => r[1] === line || (r[0] === '…' && Array.isArray(r[2]) && r[2].some(x => x[1] === line));
+function focusLine(t) {
+  if (!t || !t.file) return;
+  (PAGES[state.cur].blocks || []).forEach((b, bi) => {
+    if (base(b.file || '') !== t.file) return;
+    if (b.fold && b.rows.some(r => rowHas(r, t.line))) openFolds.add(bi);
+    b.rows.forEach((r, ri) => { if (r[0] === '…' && Array.isArray(r[2]) && r[2].some(x => x[1] === t.line)) openGaps.add(bi + '-' + ri) });
+  });
+  render();
+  const node = document.querySelector(`[data-k="${CSS.escape(t.file + ':' + t.line)}"]`);
+  if (node) { node.scrollIntoView({ block: 'center' }); node.classList.add('flash'); setTimeout(() => node.classList.remove('flash'), 2400); return }
+  miss = { n: state.cur, file: t.file, line: t.line }; render(); scrollTo(0, 0);
+}
+// 本章贴出的某个文件的行号，连续的并成区间：118–123、456–461
+function shownRanges(page, file) {
+  const ns = [];
+  (page.blocks || []).forEach(b => { if (base(b.file || '') === file) b.rows.forEach(r => {
+    if (r[0] === '…') { if (Array.isArray(r[2])) r[2].forEach(x => typeof x[1] === 'number' && ns.push(x[1])) }
+    else if (r[0] !== '-' && typeof r[1] === 'number') ns.push(r[1]);
+  }) });
+  const s = [...new Set(ns)].sort((a, b) => a - b), out = [];
+  s.forEach(n => { const last = out[out.length - 1]; last && n === last[1] + 1 ? (last[1] = n) : out.push([n, n]) });
+  return out.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`));
+}
+// 需求主线里写的完整路径（跳转地址里只有文件名）
+function fullPathOf(file, line) {
+  let best = '';
+  const walk = v => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') {
+    if (typeof v.file === 'string' && base(v.file) === file && (v.line === line || v.line0 === line) && v.file.length > best.length) best = v.file;
+    Object.values(v).forEach(walk) } };
+  DATA.steps.forEach(s => s.spine && walk(s.spine));
+  return best || file;
+}
+function missBanner() {
+  const full = fullPathOf(miss.file, miss.line), ranges = shownRanges(PAGES[state.cur], miss.file), at = `${full}:${miss.line}`;
+  const copy = el('button', { className: 'link-btn', textContent: '复制路径', onclick: () => { try { navigator.clipboard.writeText(at); copy.textContent = '已复制' } catch (e) {} } });
+  return el('div', { className: 'missnote' },
+    el('b', { textContent: '这一章没贴出要看的那一行' }),
+    el('div', {}, back && back.page !== state.cur ? `从「${back.label}」跳过来，要看的是 ` : '要看的是 ', el('code', { textContent: at }), '。',
+      ranges.length ? `本章贴出的 ${miss.file} 是第 ${ranges.join('、')} 行，不含这一行。` : `本章没贴 ${miss.file} 这个文件。`,
+      `请在仓库里按代码版本 ${DATA.rev} 打开看。`, copy));
+}
+const syncHash = () => { try { history.replaceState(null, '', '#ch' + state.cur) } catch (e) {} };
+function go(i, target) { state.cur = Math.max(0, Math.min(PAGES.length - 1, i)); open.clear(); openGaps.clear(); openAns.clear(); openFolds.clear(); miss = null; save(); syncHash(); render(); scrollTo(0, 0); if (target && target.file) focusLine(target) }
+
+function nav() {
+  const total = PAGES.filter(reviewable).length;
+  const read = state.done.filter(i => PAGES[i] && reviewable(PAGES[i])).length;
+  document.getElementById('progress').replaceChildren(
+    el('div', { className: 'progress-row' }, el('span', {}, '看懂了 ', el('b', { textContent: `${read} / ${total}` }), ' 章'), el('span', { textContent: `代码版本 ${DATA.rev}` })),
+    el('div', { className: 'track' }, el('div', { className: 'fill', style: `width:${total ? read / total * 100 : 0}%` })),
+    PAGES.some(p => ['高', '中', '低'].includes(p.risk)) ? el('div', { className: 'risk-legend', title: '独立读者给每章的风险评级；没有竖线的章不评' }, '左边竖线是风险：',
+      ...['高', '中', '低'].map(r => el('span', {}, el('i', { className: 'r' + r }), r))) : '');
+  const list = [];
+  GROUPS.forEach(([name, from, to]) => {
+    list.push(el('div', { className: 'group' }, el('span', { className: 'gdot ' + groupTone(name) }), name));
+    for (let i = from; i <= to; i++) {
+      const p = PAGES[i], r = rv(i), done = state.done.includes(i);
+      const b = el('button', { className: 'item r' + p.risk, title: p.title + (['高', '中', '低'].includes(p.risk) ? `（风险${p.risk}）` : ''), onclick: () => go(i) },
+        el('span', { className: 'n' + (done ? ' ok' : ''), textContent: i === 0 || p.summary ? '' : done ? '✓' : i }),
+        el('span', { className: 't', textContent: p.title }),
+        reviewable(p) && r.v ? el('span', { className: 'verdict v' + r.v, textContent: ICON[r.v], title: `审查结论：${r.v}` }) : null);
+      b.setAttribute('aria-current', i === state.cur);
+      list.push(b);
+    }
+  });
+  document.getElementById('list').replaceChildren(...list);
+}
+
+function intro() {
+  const d = DATA.intro;
+  return [el('h1', { textContent: d.title }),
+    callout('怎么用', d.what, 'what'), callout('黄边', d.highlight, 'why'), callout('入口', d.flow),
+    el('h2', { textContent: '改动地图' }),
+    el('p', { className: 'hint', textContent: '和各章标题旁的标签一致；点章号跳过去。' }),
+    mapTable(),
+    el('h2', { textContent: '风险标签' }), items(d.tags),
+    el('h2', { textContent: '验证标签' }), items(d.vtags),
+    el('h2', { textContent: '覆盖标记' }), items(d.ctags),
+    el('p', { className: 'hint', textContent: d.reqnote }),
+    el('p', { className: 'hint', textContent: d.base })];
+}
+
+function line(sign, no, src, has) {
+  const cls = sign === '+' ? ' add' : sign === '-' ? ' del' : '';
+  const comment = /^\s*(\/\/|\/\*|\*|<!--|#)/.test(src);
+  return el('div', { className: 'row' + cls + (has ? ' has' : '') },
+    el('span', { className: 'sign', textContent: sign === ' ' ? '' : sign }),
+    el('span', { className: 'no', textContent: no ?? '' }),
+    el('span', { className: 'src' + (comment ? ' comment' : ''), textContent: src || ' ' }));
+}
+
+function cell(sign, no, src, kind) {
+  if (kind === 'empty') return el('div', { className: 'pcell empty' });
+  const comment = /^\s*(\/\/|\/\*|\*|<!--|#)/.test(src);
+  return el('div', { className: 'pcell' + (kind ? ' ' + kind : '') },
+    el('span', { className: 'sign', textContent: sign === ' ' ? '' : sign }),
+    el('span', { className: 'no', textContent: no ?? '' }),
+    el('span', { className: 'src' + (comment ? ' comment' : ''), textContent: src || ' ' }));
+}
+
+// 左右对照：相同行左右各一份（左旧行号、右新行号）；连续的删除和新增逐行配对，多出的一边留空
+function splitRows(b, bi) {
+  const out = [];
+  const pair = (left, right, noteRow, key, k, reqs) => {
+    const row = el('div', { className: 'prow' + (noteRow ? ' has' : '') }, left, right);
+    if (k) row.dataset.k = k;
+    (reqs || []).forEach(id => right.append(el('span', { className: 'req', textContent: id, title: '需求编号' })));
+    out.push(row);
+    if (!noteRow) return;
+    row.title = '点击看讲解';
+    row.onclick = () => { open.has(key) ? open.delete(key) : open.add(key); render() };
+    if (showAll !== open.has(key)) out.push(el('div', { className: 'note split', textContent: noteRow[3] }));
+  };
+  const reqOf = ri => (b.reqs && b.reqs[ri]) || [];
+  const same = (r, key, ri) => pair(cell(' ', r[4], r[2]), cell(' ', r[1], r[2]), r[3] ? r : null, key, base(b.file) + ':' + r[1], ri === undefined ? [] : reqOf(ri));
+  const rows = b.rows;
+  for (let ri = 0; ri < rows.length; ri++) {
+    const r = rows[ri], key = bi + '-' + ri;
+    if (r[0] === '…') {
+      if (Array.isArray(r[2])) {
+        if (openGaps.has(key)) r[2].forEach(h => same(h, null));
+        else out.push(el('button', { className: 'gap split', textContent: `展开 ${r[1]} 行相同代码`, onclick: () => { openGaps.add(key); render() } }));
+      } else out.push(el('div', { className: 'sep', textContent: '⋯' }));
+      continue;
+    }
+    if (r[0] === ' ') { same(r, key, ri); continue }
+    // 收集一段连续的删除和紧随其后的新增
+    const dels = [], adds = [];
+    while (ri < rows.length && rows[ri][0] === '-') { dels.push([rows[ri], bi + '-' + ri, ri]); ri++ }
+    while (ri < rows.length && rows[ri][0] === '+') { adds.push([rows[ri], bi + '-' + ri, ri]); ri++ }
+    ri--;
+    for (let k = 0; k < Math.max(dels.length, adds.length); k++) {
+      const [d, dk, dri] = dels[k] || [], [a, ak, ari] = adds[k] || [];
+      const noted = a && a[3] ? [a, ak] : d && d[3] ? [d, dk] : [null, null];
+      pair(d ? cell('-', d[1], d[2], 'del') : cell('', '', '', 'empty'), a ? cell('+', a[1], a[2], 'add') : cell('', '', '', 'empty'), noted[0], noted[1],
+        a ? base(b.file) + ':' + a[1] : null, [...(a ? reqOf(ari) : []), ...(d ? reqOf(dri) : [])]);
+    }
+  }
+  return out;
+}
+
+function block(b, bi) {
+  const rows = [];
+  b.rows.forEach(([sign, no, src, note], ri) => {
+    const key = bi + '-' + ri;
+    if (sign === '…') {
+      if (Array.isArray(src)) {
+        if (openGaps.has(key)) src.forEach(([s2, n2, t2]) => { const r = line(s2, n2, t2); r.dataset.k = base(b.file) + ':' + n2; rows.push(r) });
+        else rows.push(el('button', { className: 'gap', textContent: `展开 ${no} 行相同代码`, onclick: () => { openGaps.add(key); render() } }));
+      } else rows.push(el('div', { className: 'sep', textContent: '⋯' }));
+      return;
+    }
+    const row = line(sign, no, src, !!note);
+    if (sign !== '-' && no !== null && no !== undefined) row.dataset.k = base(b.file) + ':' + no;
+    (b.reqs && b.reqs[ri] || []).forEach(id => row.append(el('span', { className: 'req', textContent: id, title: '需求编号' })));
+    rows.push(row);
+    if (!note) return;
+    row.title = '点击看讲解';
+    row.onclick = () => { open.has(key) ? open.delete(key) : open.add(key); render() };
+    if (showAll !== open.has(key)) rows.push(el('div', { className: 'note', textContent: note }));
+  });
+  const kind = b.type === 'code' ? (b.isNew ? '新增' : '当前代码') : '新旧对照';
+  const diffable = b.type !== 'code';
+  const split = diffable && diffView === 'split';
+  const toggle = diffable ? el('span', { className: 'view', role: 'group', title: '切换对所有新旧对照代码块生效' },
+    ...[['unified', '单栏'], ['split', '左右对照']].map(([v, t]) => {
+      const btn = el('button', { textContent: t, onclick: () => setView(v) });
+      btn.setAttribute('aria-pressed', diffView === v); return btn })) : null;
+  const box = el('div', { className: 'code' },
+    el('div', { className: 'code-head' },
+      b.file ? el('span', { className: 'code-file', textContent: base(b.file), title: b.file }) : null, pill(kind),
+      b.label && b.label !== b.file ? el('span', { className: 'code-label', textContent: b.label }) : null, toggle),
+    split ? el('div', { className: 'phead' }, el('span', { textContent: `旧：${base(b.oldFile || b.file)}（基线）`, title: b.oldFile || b.file }),
+      el('span', { textContent: `新：${base(b.file)}`, title: b.file })) : null,
+    ...(split ? splitRows(b, bi) : rows));
+  if (!b.fold) return box;
+  const n = b.rows.filter(r => r[0] !== '…').length;
+  const d = el('details', { className: 'foldblock', open: openFolds.has(bi) },
+    el('summary', {}, b.label || '需求主线提到的行', el('span', { className: 'hint', textContent: ` · ${base(b.file || '')} · ${n} 行，点开看` })), box);
+  d.addEventListener('toggle', () => { d.open ? openFolds.add(bi) : openFolds.delete(bi) });
+  return d;
+}
+
+// 改之前 / 改之后：分成「行为变化」「新增」「保持不变」三组（用户 2026-11-27 问「不变为什么要出现在这里的」）
+const baKind = r => (/^不变/.test(r[1]) ? 'same' : r[0] === '—' ? 'new' : 'change');
+const verifyCell = (v, links = []) => el('div', {}, pill(v), links.length ? el('div', { className: 'caselinks' }, ...links.map(caseLink)) : null);
+function baBlocks(rows) {
+  const g = { change: [], new: [], same: [] };
+  rows.forEach(r => g[baKind(r)].push(r));
+  const out = [el('h2', { textContent: '改之前 / 改之后' })];
+  if (g.change.length) out.push(el('div', { className: 'ba-cap', textContent: '行为变化' }),
+    table(['改之前', '改之后', '验证'], g.change.map(([b, a, v, l]) => [b, a, verifyCell(v, l)]), [2]));
+  if (g.new.length) out.push(el('div', { className: 'ba-cap', textContent: '新增（原来没有）' }),
+    table(['新增内容', '验证'], g.new.map(([, a, v, l]) => [a, verifyCell(v, l)]), [1]));
+  if (g.same.length) out.push(el('div', { className: 'ba-cap', textContent: '保持不变：这一章改到了它们用的代码，所以专门核对过，行为和原来一样' }),
+    table(['老功能', '说明', '验证'], g.same.map(([b, a, v, l]) => [b, a.replace(/^不变[，,：:]?\s*/, '') || '和改之前一样', verifyCell(v, l)]), [2]));
+  return out;
+}
+
+// 覆盖标记：从自测报告生成。已测透 = 每项计划检查都通过、改了老功能的也和基线对比过
+function coverBox(c) {
+  if (c.mark === '已测透') return el('div', { className: 'cover-ok' }, coverPill('已测透'), '每项计划检查都通过，改了老功能的也和基线对比过；可以快速看。');
+  return el('div', { className: 'cover-box' },
+    el('div', { className: 'cover-head' }, coverPill('要细看'), `${c.reasons.length} 条没测透，读代码时多留意：`),
+    items(c.reasons));
+}
+
+// 需求主线：内容来自独立评审的 spine.json。位置按 key（或文件）链到章节，按 file:line 链到代码行
+function spineView(sp) {
+  if (sp.missing) return [callout('待独立评审填入', '需求主线（主流程、字段追踪、需求编号）由独立读者评审代码后写进 <单号>-需求主线/spine.json；有了这个文件，重新生成导读后这里会显示出来。', 'why')];
+  const basisText = Array.isArray(sp.basis) ? sp.basis.map(b => (typeof b === 'string' ? b : `${b.repo}@${b.commit}`)).join('，') : String(sp.basis || '');
+  // 已看按每个链接记（v:2）；旧版按整行记，分不出点的是哪一章，换版时清掉一次
+  if (seen.basis !== basisText || seen.v !== 2) { seen = { v: 2, basis: basisText, refs: [], last: '', lastLabel: '' }; saveSeen() }
+  // 版式沿用最早的需求主线：只列本端，表格为主，「章」列负责跳转，位置是纯文字（能对上本导读某章的位置也可以点）
+  // 一处位置：{ file, line, end, page, shown, mark, line0, repo } 或字符串 'file:line'；repo 没写的跟着所属流程或字段
+  const posList = (x, repo) => (x == null ? [] : Array.isArray(x) ? x : [x, ...(x.also || [])])
+    .filter(y => y && (typeof y === 'string' || y.file))
+    .map(y => (typeof y === 'string' || y.repo || !repo ? y : Object.assign({}, y, { repo })));
+  const own = y => typeof y === 'string' || sameRepo(y.repo);
+  const posText = y => {
+    if (typeof y === 'string') return y;
+    const ln = y.mark === 'gone' ? y.line0 : y.line;
+    return `${base(y.file)}${ln ? ':' + ln + (y.end ? '-' + y.end : '') : ''}${y.mark === 'gone' ? '（修复时删掉了）' : y.mark === 'changed' ? '（修复时改写过）' : ''}`;
+  };
+  const hrefOf = y => (y.line && y.mark !== 'gone' ? `#ch${y.page}:${base(y.file)}:${y.line}` : `#ch${y.page}`);
+  const NOLINE = '（这一章没贴出这一行，跳过去会说明在哪里看）';
+  // 每个链接各记各的：点了第 4 章，只有第 4 章打 ✓；「上次看到这里」也只跟着那一个链接
+  const track = (a, ref, from) => { a.dataset.ref = ref; if (seen.refs.includes(ref)) a.classList.add('seen'); a.onclick = () => leaveFrom(ref, from);
+    return seen.last === ref ? el('span', { className: 'herewrap' }, a, el('span', { className: 'here-tag', textContent: '上次看到这里' })) : a };
+  // 位置列：一行一个；本端且归了章的可以点（跳到那一行，那一章没贴出这一行就跳到章），另一端的灰字
+  // fold：另一端的位置收成一行「另一端 N 处」（悬停看全部），用在列多的表里
+  const posCell = (list, ref, from, fold) => {
+    const far = fold ? list.filter(y => !own(y)) : [];
+    const near = fold ? list.filter(own) : list;
+    if (!list.length) return '—';
+    return el('div', { className: 'poslist' }, ...near.map((y, i) => {
+    if (typeof y === 'string') return el('div', { className: 'pos', textContent: y });
+    if (!own(y)) return el('div', { className: 'pos other', title: `另一端：${y.repo} · ${y.file}`, textContent: posText(y) });
+    const tip = y.line0 && y.line0 !== y.line ? `${y.file}（spine 原行号 ${y.line0}）` : y.file;
+    if (!y.page) return el('div', { className: 'pos', title: tip, textContent: posText(y) });
+    return el('div', { className: 'pos' }, track(el('a', { className: y.shown ? '' : 'noline', href: hrefOf(y), title: tip + (y.shown ? '' : NOLINE), textContent: posText(y) }), `${ref}-${i}`, from));
+  }), far.length ? el('div', { className: 'pos far', textContent: `另一端 ${far.length} 处`, title: far.map(y => `${y.repo} · ${y.file}${y.line ? ':' + y.line : ''}`).join('\n') }) : null);
+  };
+  // 章列：本端位置归到的章，按章号排；同一章里有贴出的行就直接跳到那一行
+  const chCell = (list, ref, from) => {
+    const by = new Map();
+    list.filter(y => typeof y !== 'string' && own(y) && y.page).forEach(y => { if (!by.has(y.page) || (y.shown && !by.get(y.page).shown)) by.set(y.page, y) });
+    const links = [...by.keys()].sort((a, b) => a - b).map(n => { const y = by.get(n); return track(el('a', { className: 'chlink' + (y.shown || !y.file ? '' : ' noline'), href: hrefOf(y), textContent: `第${n}章`, title: ((PAGES[n] && PAGES[n].title) || '') + (y.shown || !y.file ? '' : NOLINE) }), `${ref}@${n}`, `${from} · 第${n}章`) });
+    if (links.length) return el('span', { className: 'chlinks' }, ...links);
+    return list.some(y => typeof y !== 'string' && !own(y)) ? el('span', { className: 'muted', textContent: '另一端' }) : '—';
+  };
+  const ownish = list => list.some(own);
+  const reqs = ids => (ids || []).map(id => el('span', { className: 'req', textContent: id, title: '需求编号' }));
+  const others = [];
+
+  const out = [];
+  if (seen.last) out.push(el('button', { className: 'jump-last', textContent: '↓ 跳到上次看到的：' + seen.lastLabel, onclick: () => showRef(seen.last) }));
+
+  // 读者发现（本端）：编号 / 严重度 / 章 / 现象
+  const finds = (sp.findings || []).map(f => Object.assign({}, f, { _w: posList(f.where) }));
+  const myFinds = finds.filter(f => f.page || !f._w.length || ownish(f._w));
+  if (finds.length > myFinds.length) others.push(`${finds.length - myFinds.length} 个读者发现（${finds.filter(f => !myFinds.includes(f)).map(f => f.id).join('、')}）`);
+  if (myFinds.length) out.push(el('h2', { textContent: '读者发现（本端）' }),
+    table(['编号', '严重度', '章', '现象'], myFinds.map(f => {
+      const ref = `F-${f.id}`, from = `需求主线 · 读者发现 ${f.id}`;
+      const list = f.page && !f._w.some(y => y.page === f.page) ? [{ file: '', page: f.page }, ...f._w] : f._w;
+      return [el('b', { textContent: f.id }), f.severity ? pill(f.severity) : '—', chCell(list, ref, from), f.symptom || f.text || '—'];
+    }), [0, 1]));
+
+  // 主流程：一条流程一张表，可折叠；只列本端（流程没写 repo 的跨端流程两边都列）
+  const flows = sp.flows.map(f => Object.assign({}, f, { _s: f.steps.map(s => posList(s.at || s, f.repo)) }));
+  const myFlows = flows.filter(f => sameRepo(f.repo) || f._s.some(ownish));
+  if (flows.length > myFlows.length) others.push(`${flows.length - myFlows.length} 条主流程（${flows.filter(f => !myFlows.includes(f)).map(f => f.name.split(/\s/)[0]).join('、')}）`);
+  out.push(el('h2', { textContent: '主流程' }),
+    el('p', { className: 'hint', textContent: '点「章」跳到对应章节（贴出了那一行就直接到那一行），看完点右下角「回到」或按浏览器后退，会回到这一步；点过的打 ✓。' }));
+  myFlows.forEach(f => {
+    const fi = sp.flows.indexOf(sp.flows.find(x => x.name === f.name));
+    const both = new Set(f._s.flat().filter(y => typeof y !== 'string').map(y => (own(y) ? 'me' : y.repo))).size > 1;
+    const [code, ...rest] = f.name.split(/\s+/);
+    out.push(el('details', { className: 'flowbox', open: true },
+      el('summary', {}, /^[A-Z]+\d+$/.test(code) ? el('b', { textContent: code }) : null, ' ' + (/^[A-Z]+\d+$/.test(code) ? rest.join(' ') : f.name), both ? el('span', { className: 'muted', textContent: '（两端）' }) : null, el('span', { className: 'cnt', textContent: `${f.steps.length} 步` })),
+      table(['#', '步骤', '章', '位置'], f.steps.map((s, si) => {
+        const ref = `f${fi}-${si}`, from = `需求主线 · ${code} 第 ${si + 1} 步`;
+        return [String(si + 1), s.text, chCell(f._s[si], ref, from), posCell(f._s[si], ref + 'p', from)];
+      }), [0])));
+  });
+
+  // 字段追踪：默认折叠；口径不一致的在标题上标出来
+  const fields = sp.fields.map(t => Object.assign({}, t, { _p: t.places.map(x => posList(x, t.repo)) }));
+  const myFields = fields.filter(t => sameRepo(t.repo) || t._p.some(ownish));
+  if (fields.length > myFields.length) others.push(`${fields.length - myFields.length} 个字段`);
+  if (myFields.length) out.push(el('h2', { textContent: '字段追踪' }),
+    el('p', { className: 'hint', textContent: '同一个字段在展示、校验、提交、回填各处的条件，点开看。' }),
+    ...myFields.map(t => {
+      const ti = sp.fields.indexOf(sp.fields.find(x => x === t || (x.field === t.field && x.repo === t.repo)));
+      const both = new Set(t._p.flat().filter(y => typeof y !== 'string').map(y => (own(y) ? 'me' : y.repo))).size > 1;
+      return el('details', { className: 'fieldbox' },
+        el('summary', {}, el('b', { textContent: t.label || t.field }), t.label && t.label !== t.field ? el('code', { textContent: t.field }) : null,
+          both ? el('span', { className: 'muted', textContent: '（两端）' }) : null, t.consistent ? null : el('span', { className: 'bad-text', textContent: '口径不一致' })),
+        t.finding ? el('p', { className: 'fieldnote' + (t.consistent ? '' : ' bad-text'), textContent: t.finding }) : null,
+        t.status ? el('p', { className: 'fieldnote', textContent: `处理：${t.status[0]}，${t.status[1]}` }) : null,
+        table(['环节', '位置', '条件'], t.places.map((x, pi) => [el('span', { className: 'nowrap', textContent: x.role }), posCell(t._p[pi], `t${ti}-${pi}`, `需求主线 · 字段 ${t.label || t.field} · ${x.role}`), x.condition])));
+    }));
+
+  // 字段口径不一致：列表
+  const incon = sp.fieldInconsistencies || [];
+  if (incon.length) out.push(el('h2', { textContent: '字段口径不一致' }),
+    el('ul', { className: 'plainlist' }, ...incon.map((x, i) => {
+      if (typeof x === 'string') return el('li', { textContent: x });
+      const w = posList(x.where, x.repo);
+      return el('li', {}, x.text, w.length ? el('span', { className: 'inline-pos' }, posCell(w, `i${i}`, '需求主线 · 字段口径不一致')) : null);
+    })));
+
+  // 需求编号（完成度）：没做完的排前面，状态用文字颜色区分
+  const rich = sp.reqIds.some(r => r.status || r.text);
+  if (rich) {
+    const ORDER = { 部分完成: 0, 需运行时确认: 1, 没找到: 2, 未标: 3, 已完成: 4, 不属于本仓库: 5 };
+    const rows = sp.reqIds.map((r, ri) => ({ r, ri })).sort((a, b) => (ORDER[a.r.status] ?? 3) - (ORDER[b.r.status] ?? 3) || a.ri - b.ri);
+    const count = {}; sp.reqIds.forEach(r => { const k = r.status || '未标'; count[k] = (count[k] || 0) + 1 });
+    const ST = { 部分完成: 'st-warn', 需运行时确认: 'st-warn', 没找到: 'st-bad', 不属于本仓库: 'st-muted' };
+    out.push(el('h2', { textContent: '需求编号（完成度）' }),
+      el('p', { className: 'hint', textContent: Object.entries(count).sort((a, b) => (ORDER[a[0]] ?? 3) - (ORDER[b[0]] ?? 3)).map(([k, v]) => `${k} ${v}`).join('，') + '；没做完的排在前面。这些编号也标在各章代码的行尾。' }),
+      table(['编号', '需求（出处）', '状态', '位置', '说明'], rows.map(({ r, ri }) => [
+        el('span', {}, ...reqs(r.ids || [r.id])), el('div', {}, r.text || r.rule || '—', r.source ? el('div', { className: 'reqsrc', textContent: r.source }) : null),
+        r.status ? el('span', { className: 'nowrap ' + (ST[r.status] || ''), textContent: r.status }) : '—',
+        posCell(posList(r.where && r.where.length ? r.where : (r.file ? r : null), r.repo), `r${ri}`, `需求主线 · 需求 ${r.id || ''}`, true), r.note || '—']), [0]));
+  } else out.push(el('h2', { textContent: '需求编号' }),
+    el('p', { className: 'hint', textContent: '规则和校验所在的行，以及它对应的需求编号。这些编号也标在各章代码的行尾。' }),
+    table(['规则', '需求编号', '位置'], sp.reqIds.map((r, ri) => [r.rule, r.ids.length ? el('span', {}, ...reqs(r.ids)) : '—', posCell(posList(r), `r${ri}`, `需求主线 · ${r.rule.length > 24 ? r.rule.slice(0, 24) + '…' : r.rule}`)])));
+
+  // 没有用例覆盖的组合
+  if (sp.uncovered.length) {
+    const hasWhere = sp.uncovered.some(c => c.field || c.where);
+    out.push(el('h2', { textContent: '没有用例覆盖的组合' }),
+      table(['组合', '为什么', ...(hasWhere ? ['字段 / 位置'] : [])], sp.uncovered.map((c, ci) => [c.combo, c.note || c.why || '—',
+        ...(hasWhere ? [c.where ? posCell(posList(c.where, c.repo), `u${ci}`, '需求主线 · 没覆盖的组合') : c.field ? el('code', { className: 'pos', textContent: c.field }) : '—'] : [])])));
+  }
+  const peers = Object.entries(DATA.meta.peers || {}).map(([r, href]) => el('a', { className: 'peerlink', href, textContent: `打开 ${r} 的导读` }));
+  if (others.length) out.push(el('p', { className: 'hint othernote' }, `另一端还有 ${others.join('、')}，在另一份导读的需求主线里。`, ...peers));
+  out.unshift(el('p', { className: 'hint' }, `独立读者产出${others.length ? `，只列和本端（${DATA.meta.repo}）相关的部分，另一端的见另一份导读` : ''}。读取版本：${basisText}。`
+    + (sp.head && sp.head !== basisText ? `正文代码是 ${sp.head}，行号已按两版差异换算。` : ''), ...(others.length ? peers : [])));
+  return out;
+}
+
+function step(s) {
+  const hasNotes = s.blocks.some(b => b.rows.some(r => r[3]));
+  return [
+    el('div', { className: 'chead' }, el('span', { className: 'cno', textContent: state.cur }), el('h1', { textContent: s.title }),
+      s.group ? el('span', { className: 'gtag' }, el('span', { className: 'gdot ' + groupTone(s.group) }), s.group) : null, pill(riskText(s.risk, '风险'), TONE[s.risk]), s.review ? pill(s.review) : null, s.cover ? coverPill(s.cover.mark) : null,
+      ...(s.findings || []).map(f => el('span', { className: 'find', textContent: fid(f), title: '独立读者发现的问题' }))),
+    s.riskWhy ? el('p', { className: 'riskwhy' }, el('b', { textContent: s.risk === '待评' ? '风险：' : `风险${s.risk}：` }), s.riskWhy) : null,
+    s.fixNote ? callout(`本章按 ${s.fixNote.rev} 更新${s.fixNote.pushed === false ? '（本地提交，未推送）' : ''}`, s.fixNote.text, 'fix') : null,
+    s.cover ? coverBox(s.cover) : null,
+    s.files.length ? el('div', { className: 'files' }, ...s.files.map(f => el('span', { className: 'chip', textContent: base(f), title: f }))) : null,
+    callout('做什么', s.what, 'what'), callout('为什么这样写', s.why, 'why'),
+    s.explain ? callout('讲解', Array.isArray(s.explain) ? s.explain.join('\n\n') : s.explain, 'explain') : null,
+    ...((s.findings || []).some(f => typeof f !== 'string') ? [el('h2', { textContent: '读者发现' }), ...s.findings.map(f => findingCard(f, false))] : []),
+    ...(s.spine ? spineView(s.spine) : []),
+    ...(s.ba ? baBlocks(s.ba) : []),
+    s.media ? el('h2', { textContent: '改前改后录像' }) : null,
+    s.media && s.mediaNote ? el('p', { className: 'hint', textContent: s.mediaNote }) : null,
+    ...(s.media || []).map(m => el('div', { className: 'media' },
+      el('div', { className: 'media-title', textContent: m.title }),
+      el('div', { className: 'media-pair' }, ...[['改之前', 'red', m.before], ['改之后', 'green', m.after]].map(([lab, tone, [src, cap]]) =>
+        el('figure', {},
+          /\.(mp4|webm)$/.test(src)
+            ? el('video', { src, autoplay: true, muted: true, loop: true, playsInline: true, controls: true, preload: 'auto', title: cap })
+            : el('a', { href: src, target: '_blank', title: '点开看原尺寸' }, el('img', { src, alt: cap, loading: 'lazy' })),
+          el('figcaption', {}, pill(lab, tone), el('span', { textContent: cap }))))))),
+    hasNotes ? el('div', { className: 'toolbar' },
+      el('button', { className: 'btn', textContent: showAll ? '收起讲解' : '展开全部讲解', onclick: () => { showAll = !showAll; open.clear(); render() } }),
+      el('span', { className: 'hint', textContent: '黄边的行可以点开讲解；绿色是新增，红色是删除' })) : null,
+    ...s.blocks.map(block),
+    s.list ? table(['内容', '文件', '新增行数'], s.list) : null,
+    s.verified ? el('h2', { textContent: '验证情况' }) : null,
+    s.verified ? el('p', { className: 'hint', textContent: '带用例编号的行由自测报告生成：标签是该用例的最新结论，点编号跳到报告里那一行。' }) : null,
+    s.verified ? vitems(s.verified) : null,
+    s.risks.length ? el('h2', { textContent: '风险与未验证' }) : null,
+    s.risks.length ? items(s.risks) : null,
+    s.qa.length ? el('h2', { textContent: '想一想（先自己想，再点开）' }) : null,
+    ...s.qa.map(([q, a], qi) => {
+      const shown = openAns.has(qi);
+      const btn = el('button', { className: 'link-btn', textContent: shown ? '收起参考答案' : '看参考答案',
+        onclick: () => { shown ? openAns.delete(qi) : openAns.add(qi); render() } });
+      btn.setAttribute('aria-expanded', shown);
+      return el('div', { className: 'qa' }, el('div', { className: 'q', textContent: q }), btn,
+        shown ? el('div', { className: 'a', textContent: a }) : null);
+    }),
+    reviewable(s) ? reviewBox() : null,
+  ];
+}
+
+function reviewBox() {
+  const i = state.cur, r = rv(i);
+  const set = patch => { state.review[i] = Object.assign(rv(i), patch); save() };
+  const note = el('textarea', { placeholder: '备注：哪里不对、看不懂、需要谁确认（可留空）', value: r.note,
+    oninput: e => set({ note: e.target.value }) });
+  return el('div', { className: 'review' }, el('div', { className: 'review-title', textContent: '本章审查结论' }),
+    el('div', { className: 'seg', role: 'group' }, ...OPTS.map(o => {
+      const b = el('button', { className: 'v' + o, textContent: o, onclick: () => { set({ v: rv(i).v === o ? '' : o }); render() } });
+      b.setAttribute('aria-pressed', r.v === o); return b })),
+    note);
+}
+
+function summaryText() {
+  const lines = [`${DATA.meta.key} ${DATA.meta.name}（${DATA.meta.repo}）代码审查结论（代码 ${DATA.rev}）`];
+  PAGES.forEach((p, i) => {
+    if (!reviewable(p)) return;
+    const r = rv(i);
+    lines.push(`${i}. ${p.title}：${r.v || '未填写'}${r.note.trim() ? ' —— ' + r.note.trim().replace(/\n+/g, '；') : ''}`);
+  });
+  return lines.join('\n');
+}
+
+function summary() {
+  const rows = PAGES.map((p, i) => [p, i]).filter(([p]) => reviewable(p));
+  const count = o => rows.filter(([, i]) => rv(i).v === o).length;
+  const empty = rows.filter(([, i]) => !rv(i).v).length;
+  const out = el('textarea', { className: 'out', readOnly: true, value: summaryText() });
+  const tip = el('span', { className: 'hint' });
+  const groups = ['要改', '有疑问', '通过', '未填写'].map(g => {
+    const list = rows.filter(([, i]) => (rv(i).v || '未填写') === g);
+    if (!list.length) return null;
+    return el('div', { className: 'sgroup' },
+      el('div', { className: 'sgroup-head' }, pill(g), el('span', { className: 'count', textContent: `${list.length} 章` })),
+      el('ul', {}, ...list.map(([p, i]) => el('li', {},
+        el('a', { href: '#', textContent: `${i}. ${p.title}`, onclick: e => { e.preventDefault(); go(i) } }),
+        rv(i).note.trim() ? el('div', { className: 'note-text', textContent: rv(i).note }) : null))));
+  });
+  return [el('h1', { textContent: '审查结论汇总' }),
+    callout('统计', `通过 ${count('通过')} 章，有疑问 ${count('有疑问')} 章，要改 ${count('要改')} 章，未填写 ${empty} 章。`, 'what'),
+    ...groups,
+    el('h2', { textContent: '复制给我或总控' }), out,
+    el('div', { className: 'toolbar' },
+      el('button', { className: 'btn primary', textContent: '复制汇总', onclick: async () => {
+        try { await navigator.clipboard.writeText(out.value); tip.textContent = '已复制' }
+        catch (e) { out.select(); tip.textContent = '复制失败，已选中文字，请按 Cmd+C' } } }), tip),
+    el('p', { className: 'hint', textContent: '结论只存在这个浏览器里，换浏览器或清理数据会丢。' })];
+}
+
+function render() {
+  nav();
+  const p = PAGES[state.cur];
+  const done = state.done.includes(state.cur);
+  const last = state.cur === PAGES.length - 1;
+  const body = p.intro ? intro() : p.summary ? summary() : step(p);
+  if (miss && miss.n === state.cur) body.splice(1, 0, missBanner());
+  document.getElementById('main').replaceChildren(...body.filter(Boolean),
+    el('div', { className: 'bar' },
+      el('button', { className: 'btn', textContent: '上一章', disabled: state.cur === 0, onclick: () => go(state.cur - 1) }),
+      el('span', { className: 'spacer' }),
+      p.intro ? el('button', { className: 'btn primary', textContent: '开始第 1 章', onclick: () => go(1) })
+        : p.summary ? null
+        : el('button', { className: 'btn primary', textContent: done ? '取消「看懂了」' : last ? '看懂了' : '看懂了，下一章', onclick: () => {
+          if (done) { state.done = state.done.filter(i => i !== state.cur); save(); render() }
+          else { state.done.push(state.cur); last ? (save(), render()) : go(state.cur + 1) } } }),
+      el('button', { className: 'btn', textContent: '下一章', disabled: last, onclick: () => go(state.cur + 1) })),
+    ...(back && back.page !== state.cur ? [backPill()] : []));
+}
+addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('textarea, input')) return; if (e.key === 'ArrowRight') go(state.cur + 1); if (e.key === 'ArrowLeft') go(state.cur - 1) });
+addEventListener('hashchange', () => { const t = hashTarget(); if (!t) return; if (back && t.n === back.page && !t.file) return returnBack(); go(t.n, t) });
+const firstTarget = hashTarget();
+if (firstTarget && firstTarget.n !== state.cur) { state.cur = firstTarget.n; save() }
+syncHash();
+render();
+if (firstTarget && firstTarget.file) focusLine(firstTarget);
+</script></body></html>
