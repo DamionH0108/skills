@@ -1,5 +1,113 @@
-# Skills
+# Skills · 多仓库需求协作
 
-- [mpd](./mpd/)：用一个总控会话协调多个仓库的需求，包含 Claude Code 和 Codex 安装说明。
-- [bug-gate](./bug-gate/)：测试问题门卡，把测试提的问题认出属于哪个需求，转给对应的 mpd 总控。
-- [release-desk](./release-desk/)：上线台，所有待上线需求共用，排上线顺序、预演合并冲突、写回滚。
+> Agent skills for Claude Code and Codex: run one requirement across several repositories with a control thread, one execution thread per repo, a bug intake desk and a release desk.
+
+一个需求要改好几个仓库（比如前台、管理后台、服务端）时，用一个**总控**会话从头管到上线：记台账、派活、核实回报、处理 Jira；每个仓库各开一个**执行线程**写代码。测试提的问题交给**门卡**转回对应需求，所有待上线需求交给**上线台**统一排期。
+
+| Skill | 做什么 | 怎么叫 |
+| --- | --- | --- |
+| [mpd](./mpd/) | 多项目需求总控：建台账、拆执行线程、自测、代码导读、合并前检查、Jira 协同、省 token 换班 | `/mpd DEMO-123 需求说明` |
+| [bug-gate](./bug-gate/) | 测试问题门卡：认出问题属于哪个需求，转给它的总控，记转发台账。只认、只转、只记，不改代码 | `/bug-gate 测试原话或 Bug 单号` |
+| [release-desk](./release-desk/) | 上线台：所有待上线需求共用，排上线顺序、预演合并冲突、写回滚；每一步正式环境操作都要你亲口确认 | `/release-desk` |
+
+## 怎么运转
+
+```mermaid
+flowchart LR
+  U["你：/mpd DEMO-123 需求说明"] --> C["总控<br/>台账 · Jira · 派活 · 核实"]
+  C --> E1["执行线程<br/>前台仓库"]
+  C --> E2["执行线程<br/>管理后台仓库"]
+  C --> E3["执行线程<br/>服务端仓库"]
+  E1 & E2 & E3 --> Q["自测 · 交叉审查 · 代码导读"]
+  Q --> C
+  C --> T["提测"]
+  T -- 测试提问题 --> G["门卡 bug-gate"]
+  G -- 转给对应总控 --> C
+  T --> D["上线台 release-desk"]
+  D --> L["已上线"]
+```
+
+- **一个需求一个总控。** 总控只协调不写业务代码，需求的范围、共享接口、决定和进度都记在台账里（一个你自己的私有 git 仓库，每个需求一个目录）。
+- **一个仓库一个执行线程。** 执行线程是总控的子会话，在各自的 worktree 里开发，统一分支名，合进测试分支前先跑[合并前检查](mpd/scripts/premerge-checks.sh)。
+- **只读的帮手。** 自测线程只测不改；交叉审查对比前后端已推送的代码；独立读者从固定提交写需求主线，生成一页[代码导读](mpd/templates/code-tour.html)，方便你审查。
+- **阶段看得见。** 总控在侧栏按 `开发中 → 待测试 → 测试中 → 待上线 → 已上线` 分区移动，执行线程跟着它走。
+- **省 token。** 子线程只在关键节点叫醒总控；阶段之间总控和执行线程可以清空上下文，再靠台账和接班卡接着做（规则见 [SKILL.md](mpd/SKILL.md) 的 Context Budget）。
+
+## 安装
+
+```sh
+git clone https://github.com/DamionH0108/skills.git
+cd skills
+```
+
+在这个目录下按你用的客户端运行。目标位置已有同名技能时会跳过，不会覆盖。
+
+**Claude Code**
+
+```sh
+mkdir -p ~/.claude/skills && for s in mpd bug-gate release-desk; do test -e ~/.claude/skills/$s || ln -s "$PWD/$s" ~/.claude/skills/$s; done
+```
+
+**Codex**
+
+```sh
+mkdir -p ~/.codex/skills && for s in mpd bug-gate release-desk; do test -e ~/.codex/skills/$s || ln -s "$PWD/$s" ~/.codex/skills/$s; done
+```
+
+用的是软链接，所以别删下载的目录。更新时在这个目录里运行 `git pull --ff-only`。
+
+## 开始用
+
+1. 建一个私有的台账仓库（例如 `~/projects/mpd-control`），在里面开一个新会话。
+2. 输入 `/mpd DEMO-123 协调前台和管理后台的订阅设置`（Codex 里用 `$mpd`）。
+3. 总控会先整理需求卡（目标、范围、涉及仓库、共享接口、风险），再为每个仓库开执行线程。需要你拍板的地方它会问你。
+
+## 模型
+
+规则不锁模型，但默认值是按 Claude 写的：
+
+| 谁 | 默认 |
+| --- | --- |
+| 总控 | 你开会话时选的模型。建议 Opus 5.5 + `xhigh`：总控开的子会话，模型不能比总控贵，effort 不能比总控高，总控低了执行线程会被压到同一档 |
+| 执行线程 | `claude-opus-5-5` + `xhigh` |
+| 自测线程 | 写用例、分析失败：Opus 5.5 + `high`；照现有用例复跑：Sonnet 5.5 + `medium` |
+| 独立读者、交叉审查 | 子代理，`opus` + `high` |
+| 上线台、工具会话 | Opus 5.5 + `high` |
+
+想换就在开需求时说，可以整个需求换，也可以只换某个仓库：
+
+```
+/mpd DEMO-123 需求说明。执行线程用 sonnet + medium，服务端仓库用 opus + high
+```
+
+- **花费：** Opus + `xhigh` 最贵。改动小、规则清楚的需求，执行线程可以先试 Sonnet。
+- **Codex：** 表里都是 Claude 的模型名，子代理的 `opus` 写法也只有 Claude Code 认。在 Codex 里开需求时，请直接说各类线程用哪个模型。
+
+## 使用前要知道
+
+- **最适合 Claude Code 桌面版。** 子会话、侧栏分区、跨会话发消息和清空上下文都用到桌面版的会话工具；Codex 也能用，但嵌套、置顶和分区取决于客户端支持多少。
+- **需求可以是 Jira 单，也可以是一段说明。** 要读写 Jira，先自己配好 Jira 连接和权限；本仓库不带任何授权。
+- **有些步骤引用了作者团队自己的工具**（前端流程插件 `fe-workflow`、发版平台登记等），没有就跳过或换成你自己的。具体清单见 [mpd/README.md](mpd/README.md)。
+- **示例都是占位。** 文中的单号（`DEMO-…`）、仓库名和地址都是虚构的；规则来自真实项目，具体信息已去掉。
+- **别把真实需求放进来。** 台账、会话 ID 和业务代码放在你自己的私有仓库里，不要提交到这个公开仓库。
+
+## 目录
+
+```
+mpd/
+  SKILL.md        总控规则主文件（入口）
+  references/     按阶段读的细则：执行线程、自测、代码导读、交叉审查、合并前检查……
+  templates/      代码导读页面模板
+  scripts/        合并前检查、等测试流水线
+  CHANGELOG.md    每条规则改动的原因和日期
+bug-gate/         门卡
+release-desk/     上线台
+```
+
+## 配套
+
+- [mpd-desk](https://github.com/DamionH0108/mpd-desk)：本地运行的控制台，读台账显示所有需求的看板、待办和审查台，也有 macOS 客户端。
+
+## 许可证
+
+[MIT](LICENSE)
