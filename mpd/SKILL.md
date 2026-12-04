@@ -48,6 +48,20 @@ Read the file before the step, every time the step starts in a context that has 
 
 Execution prompts point execution threads at these files by path (`~/.claude/skills/mpd/references/…`), so an execution thread reads the one file it needs instead of loading this skill.
 
+**Old section names (旧章节名).** Execution prompts, ledgers, gate messages and sessions started before 2026-12-03 point at these sections "in the mpd skill" or "in `SKILL.md`". They are no longer in this file; each lives, under the same name, in the file after the arrow:
+
+- `Peer Communication Between Execution Threads`, `Frontend Execution Prompt Rule`, `Server Execution Thread (服务端执行线程)`, `Progressive English Coding Mode` → `references/execution-threads.md`
+- `Requirement Checklist (需求对照表)` → `references/requirement-checklist.md`
+- `Changing Existing Code (改老功能)` → `references/changing-existing-code.md`
+- `Joint Self-Test`, `Self-test thread (自测线程)` → `references/self-test.md`
+- `Cross Review (交叉审查)` → `references/cross-review.md`
+- `Pre-merge Review (合并前预审)`, including the 「TSOps 审核常见问题」 checklist → `references/pre-merge-review.md`
+- `Code Tour (代码导读)`, including the independent reader (独立读者) and `Recheck (复判)` → `references/code-tour.md`
+- `Review Hub (审查入口)` → `references/review-hub.md`
+- `Gate Intake (门卡转发)` → `references/gate-intake.md`
+- `Test Build Reminder (test 构建提醒)`, `Test Platform Auto-Run (测试平台自动跑)` → `references/test-build-and-platform.md`
+- `Release Desk (上线台)` → `references/release-desk.md`
+
 ## Single-Project Lightweight Mode
 
 When the demand involves exactly one repo / app / execution boundary, still run `/mpd`, but in lightweight mode:
@@ -328,4 +342,4 @@ Update the control record immediately from this report. Treat missing reports as
 
 ---
 
-Last updated: 2026-12-03. Change history: `CHANGELOG.md` in this folder, newest first; when a rule changes, add a bullet there and update this date.
+Last updated: 2026-12-04. Change history: `CHANGELOG.md` in this folder, newest first; when a rule changes, add a bullet there and update this date.

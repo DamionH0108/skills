@@ -2,6 +2,10 @@
 
 Newest first, one bullet per rule change. `SKILL.md` keeps only the last-updated date; add new changes here.
 
+## 2026-12-04
+
+- Old section names: `On-demand References` lists the full old name of every section moved out on 2026-12-03 (including the 「TSOps 审核常见问题」 checklist) and the file it now lives in, so execution prompts, gate messages and sessions started before the split still find the rule by searching `SKILL.md`.
+
 ## 2026-12-03
 
 - Context budget (省 token), after a token review of 39 `/mpd` sessions (81% of the cost was re-reading context, about 355k tokens per call): the control thread offers 换班 at stage boundaries (ledger and a new `controlResume` written first, then `clear_session` on itself and `/mpd <Jira> 接班` to resume in the same session, so the sidebar and children stay as they are).
