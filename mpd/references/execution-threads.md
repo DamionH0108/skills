@@ -1,6 +1,6 @@
-# MPD reference: Peer Communication Between Execution Threads / Frontend Execution Prompt Rule / Server Execution Thread (服务端执行线程) / Progressive English Coding Mode
+# MPD reference: Peer Communication Between Execution Threads / Frontend Execution Prompt Rule / Server Execution Thread (服务端执行线程) / Execution Thread Clear (执行线程换班) / Progressive English Coding Mode
 
-Part of the `mpd` skill (`../SKILL.md`), moved out of it on 2026-12-03 to keep the always-loaded file small; the rules are unchanged. Read this before you write an execution prompt, start an execution or server thread, or send an updated peer roster. Section names mentioned here that are not in this file are in `../SKILL.md` or in another file listed in its `On-demand References`.
+Part of the `mpd` skill (`../SKILL.md`), moved out of it on 2026-12-03 to keep the always-loaded file small; the rules are unchanged (`Execution Thread Clear` was added on 2026-12-04). Read this before you write an execution prompt, start an execution or server thread, send an updated peer roster, or clear an execution thread. Section names mentioned here that are not in this file are in `../SKILL.md` or in another file listed in its `On-demand References`.
 
 ## Peer Communication Between Execution Threads
 
@@ -112,6 +112,57 @@ Jira：状态一律由总控用 jira-sync（/jira-sync-start、/jira-sync-test�
 ```
 
 The server START report uses the frontend shape plus: `命中的经验条目（CO / BE / ON）：`, `onboard kickoff / plan 结论：`, `接口契约草案（路径 / 变更）：`, `没回之前先怎么做：`.
+
+## Execution Thread Clear (执行线程换班)
+
+User decision 2026-12-04 (「把执行线程换班写进规则」). When to offer it and why: `../SKILL.md` → `Context Budget (省 token)`. This section is how. It applies to frontend and server execution threads; self-test threads already start a new session every round.
+
+A cleared thread keeps its session id, title, place in the sidebar and nesting under the control thread, so the peer roster stays valid. It loses everything that is only in its conversation: why the code is the way it is, dead ends, where a debugging session stood, how to run the project, and its execution prompt, including the rule lines (EXECUTE gate, review before push, Jira, pre-merge review). The resume card and the 接班 message put those back.
+
+Steps (the control thread drives them; the user says yes once in the control thread and approves the clear):
+
+1. Send the thread the 准备换班 message below and wait for 「接班卡已写」.
+2. Call `clear_session` with the thread's session id. The app asks the user to approve every clear. It refuses a session the user has open on screen, has pinned, or that has a queued message or live work: say which, and offer again later; do not retry in a loop.
+3. Send the 接班 message below. Rebuild its rule lines from the thread's original execution prompt (everything except the `/fe-workflow` line and the START / DESIGN line), and paste the current peer roster.
+4. Record `lastClearedAt` (git time) in the thread's `claudeThreads` entry with the next ledger commit.
+
+The resume card (接班卡) lives at the root of the thread's worktree as `.mpd-resume.md`. It is never committed: the thread adds it to `$(git rev-parse --git-common-dir)/info/exclude`. Uncommitted changes stay where they are; the card lists them, and nothing is committed just because of the clear. Test account names and the file that holds them may go in the card, passwords never.
+
+准备换班 message (control thread → execution thread):
+
+```text
+准备给你换班：清空你的上下文，会话 id、标题和地址簿都不变。请先：
+1. 在工作区根目录写 .mpd-resume.md 接班卡（格式见 ~/.claude/skills/mpd/references/execution-threads.md 的 Execution Thread Clear），不要提交它，把它加进 $(git rev-parse --git-common-dir)/info/exclude；
+2. 没提交的改动留在原地，不要为了换班去提交，把文件和原因写进接班卡；
+3. 你在后台开的进程（开发服务、监听、等待脚本）停掉，或者把命令和端口写进接班卡。
+写完回一句「接班卡已写」，然后停下，不要开始别的事。
+```
+
+Resume card shape:
+
+```text
+# 接班卡｜<Jira>｜<线程名>｜<git 时间>
+当前在做 / 下一步：
+分支和提交：<分支>，HEAD <提交号>；已合 develop <提交号> / test <提交号>；未提交的改动（文件和原因）：
+OpenSpec：change-id <id>，tasks 做到第几条，还剩哪些：
+做过的决定和原因（用户或总控的原话照抄）：
+踩过的坑、试过不行的路：
+怎么跑起来：命令、端口、环境变量；测试账号在哪个文件（不写密码）：
+后台进程：已停 / 还开着的（命令、端口）：
+没做完的事、在等谁：
+```
+
+接班 message (control thread → execution thread, after the clear):
+
+```text
+接班：你是 <Jira> 的 <线程名> 执行线程，只负责 <repo path>，上下文刚清空过。
+先读工作区根目录的 .mpd-resume.md，再看 OpenSpec 的 tasks（change-id <id>）、git status 和 git log -10，然后从接班卡的「下一步」接着做。接班卡没写的，以 git 和 OpenSpec 为准；拿不准就问总控，不要猜。
+后面要用 fe-workflow 的阶段（testing handoff、finish）时，接着现有的 change <id> 做，不要重新 intake。
+本线程的规则照旧：
+<原执行提示词里的规则行，原样贴>
+<Peer Communication 的线程地址簿与规则片段>
+不用回复收到。
+```
 
 ## Progressive English Coding Mode
 

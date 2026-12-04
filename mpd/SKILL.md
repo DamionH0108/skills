@@ -34,6 +34,7 @@ Read the file before the step, every time the step starts in a context that has 
 | Before you… | Read |
 | --- | --- |
 | write an execution prompt, start an execution or server thread, or send a new peer roster | `references/execution-threads.md`: `Peer Communication Between Execution Threads`, `Frontend Execution Prompt Rule`, `Server Execution Thread`, `Progressive English Coding Mode` |
+| offer or carry out a clear of an execution thread (执行线程换班) | `references/execution-threads.md`: `Execution Thread Clear (执行线程换班)` |
 | check a START/DESIGN report, allow EXECUTE, or approve a test-submission preview | `references/requirement-checklist.md` |
 | handle a demand that changes an existing feature (DESIGN review, commit review) | `references/changing-existing-code.md` |
 | run a self-test round, or start or message a self-test thread | `references/self-test.md`: `Joint Self-Test`, `Self-test thread` |
@@ -311,6 +312,11 @@ User decision 2026-12-03 (「改前三条」). A review of 39 `/mpd` sessions (a
   3. Call `clear_session` with `self`; the clear happens once the turn ends. The session keeps its id, title, section, pin and children, so execution threads still reach it and the sidebar does not change. If the app refuses (for example for a pinned `P00` control thread), ask the user to type `/clear` in this session and then send the same line.
 - **Resume** (`/mpd <Jira> 接班`, or the user says 接班 in a cleared control thread): do not redo START, create threads, move sections or rename anything. Read the ledger (`brief`, `needsYou`, `controlResume`, `claudeThreads`, the open records), check that `get_session` with `self` is the control id in `claudeThreads`, list the linked sessions and their states, tell the user in two or three lines where things stand, and continue from `controlResume`. Drop `controlResume` in the next ledger commit.
 - A new control session (`Claude Code Session Rules` 6) is only for a session that cannot go on: its execution threads stay nested under the old one, because sessions cannot be re-parented.
+
+**Clear execution threads too (执行线程换班).** User decision 2026-12-04 (「把执行线程换班写进规则」). Execution threads were 52% of what the 21 measured demands cost (2026-11-01 to 12-04), with a median of 306k tokens in context per call. Replaying them with a clear whenever a new turn began above 350k saved about 30% (about 1.8 clears per thread), before the cost of re-reading code after the resume. An execution thread is the control thread's child, so the control thread clears it; the execution thread never asks for or calls `clear_session` itself.
+
+- When to offer it: after the thread's Handoff Report, after its code lands on `test`, between two fix rounds, or when the user says so. Only while the thread is idle and not waiting on a peer, and not for a thread with only a small task left (the resume would cost more than it saves). Ask as the control thread's closing question and name the threads.
+- On yes, follow `references/execution-threads.md` → `Execution Thread Clear (执行线程换班)`: the thread writes its resume card (接班卡), the control thread calls `clear_session` with the thread's session id (the app asks the user to approve it), then sends the 接班 message, which re-sends the rule lines of the thread's execution prompt and the peer roster. Record `lastClearedAt` (git time) in the thread's `claudeThreads` entry.
 
 **Wake the control thread less (少叫醒总控).**
 

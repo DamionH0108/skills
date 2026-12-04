@@ -4,6 +4,7 @@ Newest first, one bullet per rule change. `SKILL.md` keeps only the last-updated
 
 ## 2026-12-04
 
+- Execution thread clear (执行线程换班): execution threads were 52% of the 21 measured demands' cost with a median of 306k tokens per call, and a replay estimated 25–30% savings from clearing them. The control thread offers it after a Handoff Report, after code lands on `test`, or between fix rounds; on the user's yes the thread writes `.mpd-resume.md` (never committed), the control thread clears it with `clear_session` (user approves) and sends a 接班 message that re-sends the prompt's rule lines and the roster. Steps and templates in `references/execution-threads.md` → `Execution Thread Clear (执行线程换班)`; `lastClearedAt` goes into `claudeThreads`.
 - Old section names: `On-demand References` lists the full old name of every section moved out on 2026-12-03 (including the 「TSOps 审核常见问题」 checklist) and the file it now lives in, so execution prompts, gate messages and sessions started before the split still find the rule by searching `SKILL.md`.
 
 ## 2026-12-03
