@@ -2,8 +2,14 @@
 
 Newest first, one bullet per rule change. `SKILL.md` keeps only the last-updated date; add new changes here.
 
+## 2026-12-03
+
+- Independent reader recheck (复判): the reader marks earlier findings with `status` / `fixedAt` / `recheckNote` (新问题 for new ones), gives `reqIds` a `previousStatus`, and rewrites every risk reason with `at` set to the new basis; the template shows a 复判 column and status on finding cards and chips, 「上一版 → 现在」 in the 需求编号 table, and flags a risk reason whose `riskAt` differs from the spine's basis as not rewritten; after DEMO-220's recheck had to put all three into note text and kept pre-fix risk reasons
+- Risk `at` is the bare sha; the template also reads `repo@sha` and `{ repo, commit }`, after DEMO-220's reader wrote `repo@sha` and every chapter would have shown 理由没有重写
+
 ## 2026-12-02
 
+- Test platform defect follow-up, from TestFlow's own flow guide: it runs automatically only on the main ticket's first entry into 开发完成 and only for demands nobody pulled by hand; it files its own defects to Jira and retests 30 minutes after one is set to 已解决, at most 3 times; it moves the main ticket to 已提测 itself; leaving 开发完成 stops the follow-up for good. MPD marks a platform defect 已解决 only after the fix's test pipeline succeeded, sets false alarms and won't-fixes to 不修 or closed after the user's yes, never moves the main ticket while the platform follows up, and records `mode` (auto / manual), `followUp` and each defect's `jira` key in `testPlatform`; a hand-pulled demand at 开发完成 becomes a `needsYou` item; after the user read the guide with DEMO-218 at 等开发修复缺陷 and DEMO-217 / DEMO-203 pulled by hand
 - Independent reader positions always name the repo: every position in `spine.json` is `{ repo, file (path from the repo root), line, key }`, single-repo demands included, never a bare file name or a `文件:行` string; a position without `repo` goes back to the reader before the tour is generated; after DEMO-220, where same-name files in both front ends left seven positions unplaceable
 - Sidebar risk bars: 高 / 中 / 低 in red / yellow / light grey with a legend under the progress bar, and the 改动的老功能 group dot moved to blue, after the user saw nearly every chapter with the same orange bar and could not tell what it meant
 - Every 需求主线 jump lands on a line: an own-end position mapped to a chapter that does not show its line gets that line added to the chapter as a folded 「需求主线提到的行」 block read from the repo, and is marked shown; a line still missing gets a dashed link and a note in the chapter with the full path; after the user asked what to do when a link opens a chapter without the code (DEMO-220: 30 and 25 such links in the main flows)

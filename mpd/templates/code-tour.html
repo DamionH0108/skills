@@ -303,6 +303,16 @@ textarea.out{min-height:240px;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,
 .st-warn{color:var(--amber)}
 .st-bad{color:var(--red);font-weight:600}
 .st-muted{color:var(--muted)}
+.st-ok{color:var(--green)}
+/* 复判：已修、记为已知的发现编号变灰（已修加删除线），卡片左边不再是红线；上一版状态、风险理由的版本是灰字 */
+.find.fixed{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--muted)}
+.find.known{color:var(--muted)}
+.fcard.done{border-left-color:var(--line)}
+.fst{font-size:13px;font-weight:600}
+.fcommit{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted)}
+.prevst{color:var(--muted)}
+.riskat{font-size:12.5px;color:var(--muted);margin-left:6px}
+.riskat.st-warn,.why.st-warn{color:var(--amber)}
 .plainlist{margin:0;padding-left:22px}
 .plainlist li{margin:6px 0}
 .inline-pos{display:block;margin-top:2px}
@@ -398,6 +408,7 @@ const DATA = {
    "key": "spine",
    "risk": "—",
    "riskWhy": null,
+   "riskAt": null,
    "group": "开始",
    "files": [],
    "what": "把需求串起来看：每条主流程按步骤链到对应章节和行号；字段追踪列出同一个字段在显示、校验、提交、回填各处的条件；最后列出没有用例覆盖的条件组合。",
@@ -546,7 +557,19 @@ const DATA = {
         "line0": 12
        }
       ],
-      "note": "已改成统一按北京时间显示，待海外时区实测"
+      "note": "已改成统一按北京时间显示，待海外时区实测",
+      "status": "已修",
+      "fixedAt": [
+       {
+        "file": "src/api/membership.ts",
+        "line": 12,
+        "page": 2,
+        "shown": true,
+        "mark": "",
+        "line0": 12
+       }
+      ],
+      "recheckNote": "显示统一按北京时间格式化，页面写明时区；海外时区还没实测"
      }
     ],
     "reqIds": [
@@ -572,6 +595,7 @@ const DATA = {
       "text": "续费时间按北京时间显示",
       "source": "Jira 3.2",
       "status": "部分完成",
+      "previousStatus": "没找到",
       "where": [
        {
         "file": "src/api/membership.ts",
@@ -638,11 +662,24 @@ const DATA = {
        "line0": 12
       }
      ],
-     "note": "已改成统一按北京时间显示，待海外时区实测"
+     "note": "已改成统一按北京时间显示，待海外时区实测",
+     "status": "已修",
+     "fixedAt": [
+      {
+       "file": "src/api/membership.ts",
+       "line": 12,
+       "page": 2,
+       "shown": true,
+       "mark": "",
+       "line0": 12
+      }
+     ],
+     "recheckNote": "显示统一按北京时间格式化，页面写明时区；海外时区还没实测"
     }
    ],
    "risk": "中",
    "riskWhy": "会员页、续费提醒都读这个字段；改错会显示错的续费日期",
+   "riskAt": "f0e1001",
    "group": "改动的老功能",
    "files": [
     "src/api/membership.ts"
@@ -811,6 +848,7 @@ const DATA = {
    "findings": [],
    "risk": "低",
    "riskWhy": "新弹窗，不影响老功能",
+   "riskAt": "f0e1001",
    "group": "新增代码",
    "files": [
     "src/views/membership/PlanDialog.vue"
@@ -897,6 +935,7 @@ const DATA = {
    "key": "rest",
    "risk": "—",
    "riskWhy": null,
+   "riskAt": null,
    "group": "收尾",
    "files": [],
    "what": "样式、常量这类不需要逐行看的改动列在这里。",
@@ -942,9 +981,10 @@ function mapTable() {
   const rows = DATA.steps.map((s, k) => [
     el('a', { href: '#ch' + (k + 1), textContent: k + 1 }),
     el('div', {}, el('a', { href: '#ch' + (k + 1), textContent: s.title }),
-      s.risk !== '待评' && s.riskWhy ? el('div', { className: 'why', textContent: s.riskWhy, title: s.riskWhy }) : null),
+      s.risk !== '待评' && s.riskWhy ? el('div', { className: 'why', textContent: s.riskWhy, title: s.riskWhy }) : null,
+      s.risk !== '待评' && s.riskWhy && riskStale(s) ? el('div', { className: 'why st-warn', textContent: `理由是 ${shaOf(s.riskAt)} 版的，复判没重写` }) : null),
     pill(riskText(s.risk), TONE[s.risk]),
-    ...(hasFind ? [(s.findings || []).length ? el('span', { className: 'finds' }, ...s.findings.map(f => el('span', { className: 'find', textContent: fid(f), title: '独立读者发现的问题' }))) : '—'] : []),
+    ...(hasFind ? [(s.findings || []).length ? el('span', { className: 'finds' }, ...s.findings.map(findChip)) : '—'] : []),
     ...(hasReview ? [s.review ? pill(s.review) : '—'] : []),
     s.cover ? coverPill(s.cover.mark) : '—']);
   return el('div', { className: 'tablewrap' }, el('table', { className: 'map' },
@@ -1028,20 +1068,56 @@ const fid = f => (typeof f === 'string' ? f : f.id);
 // 位置文字：对象 { file, line } 或字符串 'file:line'
 const whereText = w => (typeof w === 'string' ? w : `${base(w.file || '')}:${w.line}`);
 // 读者发现明细：严重程度、现象、触发条件、位置、说明；只有编号（字符串）的不画卡片
+// 复判（独立读者第二次读代码）后，每个发现的处理结果：status 已修 / 部分修 / 未修 / 新问题 / 记为已知，
+// fixedAt 修复提交（字符串）或修在哪里（位置），recheckNote 复判说明
+const FST = { 已修: 'st-ok', 部分修: 'st-warn', 未修: 'st-bad', 新问题: 'st-bad', 记为已知: 'st-muted' };
+const locEls = list => (Array.isArray(list) ? list : [list]).filter(Boolean).map(w => typeof w !== 'string' && w.page
+  ? el('a', { className: 'loc' + (w.shown ? '' : ' noline'), href: `#ch${w.page}` + (w.file && w.line && w.mark !== 'gone' ? `:${base(w.file)}:${w.line}` : ''), textContent: whereText(w), title: (w.file || '') + (w.shown ? '' : '（这一章没贴出这一行，跳过去会说明在哪里看）') })
+  : el('span', { className: 'loc' + (typeof w !== 'string' && w.repo && !sameRepo(w.repo) ? ' other' : ''), textContent: whereText(w) }));
 function findingCard(f, withChapter) {
   if (!f || typeof f === 'string') return null;
-  const where = (f.where || []).map(w => typeof w !== 'string' && w.page
-    ? el('a', { className: 'loc' + (w.shown ? '' : ' noline'), href: `#ch${w.page}` + (w.file && w.line && w.mark !== 'gone' ? `:${base(w.file)}:${w.line}` : ''), textContent: whereText(w), title: (w.file || '') + (w.shown ? '' : '（这一章没贴出这一行，跳过去会说明在哪里看）') })
-    : el('span', { className: 'loc' + (typeof w !== 'string' && w.repo && !sameRepo(w.repo) ? ' other' : ''), textContent: whereText(w) }));
-  return el('div', { className: 'fcard' },
+  const where = locEls(f.where || []);
+  const fixedPos = f.fixedAt && typeof f.fixedAt !== 'string' ? locEls(f.fixedAt) : [];
+  const row = (k, v) => el('div', { className: 'frow' }, el('span', { className: 'fk', textContent: k }), el('span', { className: 'fv', textContent: v }));
+  return el('div', { className: 'fcard' + (f.status === '已修' || f.status === '记为已知' ? ' done' : '') },
     el('div', { className: 'fcard-head' }, el('span', { className: 'find', textContent: f.id }), f.severity ? pill(f.severity, TONE[f.severity] || 'red') : null,
+      f.status ? el('span', { className: 'fst ' + (FST[f.status] || ''), textContent: '复判：' + f.status }) : null,
+      typeof f.fixedAt === 'string' && f.fixedAt ? el('span', { className: 'fcommit', textContent: f.fixedAt, title: '修复提交' }) : null,
       withChapter && f.page ? el('a', { className: 'loc', href: '#ch' + f.page, textContent: `第 ${f.page} 章` }) : null),
-    ...[['现象', f.symptom], ['触发条件', f.trigger]].filter(([, v]) => v).map(([k, v]) => el('div', { className: 'frow' }, el('span', { className: 'fk', textContent: k }), el('span', { className: 'fv', textContent: v }))),
+    ...[['现象', f.symptom], ['触发条件', f.trigger]].filter(([, v]) => v).map(([k, v]) => row(k, v)),
     where.length ? el('div', { className: 'frow' }, el('span', { className: 'fk', textContent: '位置' }), el('span', { className: 'fv locs' }, ...where)) : null,
-    f.note ? el('div', { className: 'frow' }, el('span', { className: 'fk', textContent: '说明' }), el('span', { className: 'fv', textContent: f.note })) : null);
+    f.note ? row('说明', f.note) : null,
+    f.recheckNote ? row('复判', f.recheckNote) : null,
+    fixedPos.length ? el('div', { className: 'frow' }, el('span', { className: 'fk', textContent: '修在' }), el('span', { className: 'fv locs' }, ...fixedPos)) : null);
 }
 // 本导读的仓库：位置带的 repo 和它不一样，就是「另一端」
 const sameRepo = r => !r || !DATA.meta.repo || r === DATA.meta.repo || DATA.meta.repo.endsWith(r) || r.endsWith(DATA.meta.repo);
+// 发现编号的小标签：章节里只写了编号的，到需求主线和各章的发现里找复判状态
+const FIND = (() => {
+  const m = new Map(), add = f => { if (f && typeof f !== 'string' && f.id) m.set(f.id, Object.assign({}, m.get(f.id), f)) };
+  DATA.steps.forEach(s => (s.findings || []).forEach(add));
+  DATA.steps.forEach(s => s.spine && (s.spine.findings || []).forEach(add));
+  return m;
+})();
+const findChip = f => {
+  const o = Object.assign({}, FIND.get(fid(f)), typeof f === 'string' ? { id: f } : f);
+  return el('span', { className: 'find' + (o.status === '已修' ? ' fixed' : o.status === '记为已知' ? ' known' : ''), textContent: o.id, title: '独立读者发现的问题' + (o.status ? ` · 复判：${o.status}` : '') });
+};
+// 风险理由写于哪一版（riskAt）：和需求主线读的版本（spine.basis 里本仓库那一项）不一样，说明复判没重写这条理由
+// 提交号的几种写法都认：'f0e1002'、'repo@f0e1002'（半角或全角 @）、{ repo, commit }
+const shaOf = x => { const s = x && typeof x === 'object' ? x.commit || x.sha || '' : String(x || ''); return (s.split(/[@＠]/).pop().match(/[0-9a-f]{7,40}/) || [])[0] || '' };
+const sameCommit = (a, b) => { a = shaOf(a); b = shaOf(b); return !!a && !!b && (a.startsWith(b) || b.startsWith(a)) };
+const READER_AT = (() => {
+  const sp = (DATA.steps.find(s => s.spine && !s.spine.missing) || {}).spine;
+  if (!sp || !sp.basis) return '';
+  const list = Array.isArray(sp.basis) ? sp.basis : [sp.basis];
+  const b = list.find(x => (typeof x === 'string' ? !/[@＠]/.test(x) || sameRepo(x.split(/[@＠]/)[0]) : sameRepo(x.repo)));
+  return b ? shaOf(b) : '';
+})();
+const riskStale = s => !!(shaOf(s.riskAt) && READER_AT && !sameCommit(s.riskAt, READER_AT));
+const riskAtNote = s => !shaOf(s.riskAt) ? null : riskStale(s)
+  ? el('span', { className: 'riskat st-warn', textContent: `（这条理由按 ${shaOf(s.riskAt)} 写，需求主线已经复判到 ${READER_AT}，理由没有重写）` })
+  : el('span', { className: 'riskat', textContent: `（按 ${shaOf(s.riskAt)} 写）` });
 const callout = (label, text, kind = '') => text ? el('div', { className: 'callout ' + kind }, el('span', { className: 'label', textContent: label }), el('div', { className: 'body', textContent: text })) : null;
 const items = list => el('ul', { className: 'items' }, ...list.map(([t, txt]) => el('li', {}, pill(t), el('span', { textContent: txt }))));
 const table = (heads, rows, center = []) => el('div', { className: 'tablewrap' }, el('table', {},
@@ -1319,12 +1395,20 @@ function spineView(sp) {
   const finds = (sp.findings || []).map(f => Object.assign({}, f, { _w: posList(f.where) }));
   const myFinds = finds.filter(f => f.page || !f._w.length || ownish(f._w));
   if (finds.length > myFinds.length) others.push(`${finds.length - myFinds.length} 个读者发现（${finds.filter(f => !myFinds.includes(f)).map(f => f.id).join('、')}）`);
+  // 复判过的（有 status）多一列「复判」，没修完的排前面
+  const hasSt = myFinds.some(f => f.status);
+  const FORD = { 新问题: 0, 未修: 1, 部分修: 2, 记为已知: 4, 已修: 5 };
+  const fRows = hasSt ? myFinds.map((f, i) => ({ f, i })).sort((a, b) => (FORD[a.f.status] ?? 3) - (FORD[b.f.status] ?? 3) || a.i - b.i).map(x => x.f) : myFinds;
+  const fCount = {}; myFinds.forEach(f => { if (f.status) fCount[f.status] = (fCount[f.status] || 0) + 1 });
   if (myFinds.length) out.push(el('h2', { textContent: '读者发现（本端）' }),
-    table(['编号', '严重度', '章', '现象'], myFinds.map(f => {
+    hasSt ? el('p', { className: 'hint', textContent: '复判：' + Object.entries(fCount).sort((a, b) => (FORD[a[0]] ?? 3) - (FORD[b[0]] ?? 3)).map(([k, v]) => `${k} ${v}`).join('，') + '；没修完的排在前面，详细的复判说明在各章的发现卡片里。' }) : null,
+    table(['编号', '严重度', ...(hasSt ? ['复判'] : []), '章', '现象'], fRows.map(f => {
       const ref = `F-${f.id}`, from = `需求主线 · 读者发现 ${f.id}`;
       const list = f.page && !f._w.some(y => y.page === f.page) ? [{ file: '', page: f.page }, ...f._w] : f._w;
-      return [el('b', { textContent: f.id }), f.severity ? pill(f.severity) : '—', chCell(list, ref, from), f.symptom || f.text || '—'];
-    }), [0, 1]));
+      const stCell = f.status ? el('div', {}, el('span', { className: 'nowrap fst ' + (FST[f.status] || ''), textContent: f.status }),
+        typeof f.fixedAt === 'string' && f.fixedAt ? el('div', { className: 'fcommit', textContent: f.fixedAt, title: '修复提交' }) : null) : '—';
+      return [el('b', { textContent: f.id }), f.severity ? pill(f.severity) : '—', ...(hasSt ? [stCell] : []), chCell(list, ref, from), f.symptom || f.text || '—'];
+    }), hasSt ? [0, 1, 2] : [0, 1]));
 
   // 主流程：一条流程一张表，可折叠；只列本端（流程没写 repo 的跨端流程两边都列）
   const flows = sp.flows.map(f => Object.assign({}, f, { _s: f.steps.map(s => posList(s.at || s, f.repo)) }));
@@ -1377,11 +1461,19 @@ function spineView(sp) {
     const rows = sp.reqIds.map((r, ri) => ({ r, ri })).sort((a, b) => (ORDER[a.r.status] ?? 3) - (ORDER[b.r.status] ?? 3) || a.ri - b.ri);
     const count = {}; sp.reqIds.forEach(r => { const k = r.status || '未标'; count[k] = (count[k] || 0) + 1 });
     const ST = { 部分完成: 'st-warn', 需运行时确认: 'st-warn', 没找到: 'st-bad', 不属于本仓库: 'st-muted' };
+    // 复判后状态变了的，状态列写「上一版 → 现在」（previousStatus 和 status 一样就只写现在）
+    const changed = sp.reqIds.filter(r => r.previousStatus && r.previousStatus !== r.status).length;
+    const stCell = r => {
+      if (!r.status) return '—';
+      const cur = el('span', { className: 'nowrap ' + (ST[r.status] || ''), textContent: r.status });
+      return r.previousStatus && r.previousStatus !== r.status
+        ? el('span', { className: 'nowrap' }, el('span', { className: 'prevst', textContent: r.previousStatus, title: '上一版独立读者给的状态' }), ' → ', cur) : cur;
+    };
     out.push(el('h2', { textContent: '需求编号（完成度）' }),
-      el('p', { className: 'hint', textContent: Object.entries(count).sort((a, b) => (ORDER[a[0]] ?? 3) - (ORDER[b[0]] ?? 3)).map(([k, v]) => `${k} ${v}`).join('，') + '；没做完的排在前面。这些编号也标在各章代码的行尾。' }),
+      el('p', { className: 'hint', textContent: Object.entries(count).sort((a, b) => (ORDER[a[0]] ?? 3) - (ORDER[b[0]] ?? 3)).map(([k, v]) => `${k} ${v}`).join('，') + (changed ? `；复判后状态变了 ${changed} 条，写成「上一版 → 现在」` : '') + '；没做完的排在前面。这些编号也标在各章代码的行尾。' }),
       table(['编号', '需求（出处）', '状态', '位置', '说明'], rows.map(({ r, ri }) => [
         el('span', {}, ...reqs(r.ids || [r.id])), el('div', {}, r.text || r.rule || '—', r.source ? el('div', { className: 'reqsrc', textContent: r.source }) : null),
-        r.status ? el('span', { className: 'nowrap ' + (ST[r.status] || ''), textContent: r.status }) : '—',
+        stCell(r),
         posCell(posList(r.where && r.where.length ? r.where : (r.file ? r : null), r.repo), `r${ri}`, `需求主线 · 需求 ${r.id || ''}`, true), r.note || '—']), [0]));
   } else out.push(el('h2', { textContent: '需求编号' }),
     el('p', { className: 'hint', textContent: '规则和校验所在的行，以及它对应的需求编号。这些编号也标在各章代码的行尾。' }),
@@ -1406,8 +1498,8 @@ function step(s) {
   return [
     el('div', { className: 'chead' }, el('span', { className: 'cno', textContent: state.cur }), el('h1', { textContent: s.title }),
       s.group ? el('span', { className: 'gtag' }, el('span', { className: 'gdot ' + groupTone(s.group) }), s.group) : null, pill(riskText(s.risk, '风险'), TONE[s.risk]), s.review ? pill(s.review) : null, s.cover ? coverPill(s.cover.mark) : null,
-      ...(s.findings || []).map(f => el('span', { className: 'find', textContent: fid(f), title: '独立读者发现的问题' }))),
-    s.riskWhy ? el('p', { className: 'riskwhy' }, el('b', { textContent: s.risk === '待评' ? '风险：' : `风险${s.risk}：` }), s.riskWhy) : null,
+      ...(s.findings || []).map(findChip)),
+    s.riskWhy ? el('p', { className: 'riskwhy' }, el('b', { textContent: s.risk === '待评' ? '风险：' : `风险${s.risk}：` }), s.riskWhy, riskAtNote(s)) : null,
     s.fixNote ? callout(`本章按 ${s.fixNote.rev} 更新${s.fixNote.pushed === false ? '（本地提交，未推送）' : ''}`, s.fixNote.text, 'fix') : null,
     s.cover ? coverBox(s.cover) : null,
     s.files.length ? el('div', { className: 'files' }, ...s.files.map(f => el('span', { className: 'chip', textContent: base(f), title: f }))) : null,
