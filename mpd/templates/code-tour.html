@@ -271,6 +271,23 @@ textarea.out{min-height:240px;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,
 .poslist .pos{font:12px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text-2);white-space:nowrap}
 .flowbox td,.fieldbox td{padding:8px 12px}
 .flowbox td:nth-child(3){white-space:nowrap}
+/* 带代码位置的表（2026-12-04，用户：「太窄了吧」）：长路径和长标识符可以折行，位置列宽有上下限，表不再被撑宽，步骤和说明不再被挤窄 */
+.tablewrap:has(.pos) td{overflow-wrap:anywhere}
+.poslist{min-width:14em;max-width:26em}
+.poslist .pos{white-space:normal}
+/* 主流程表和需求编号表固定列宽：步骤占将近一半，需求占三成 */
+.flowbox table,.reqtable table{table-layout:fixed}
+.flowbox th:nth-child(1){width:44px}
+.flowbox th:nth-child(2){width:44%}
+.flowbox th:nth-child(3){width:7em}
+.flowbox td:nth-child(3){white-space:normal}
+.flowbox td:nth-child(3) .here-tag{display:table;margin:3px 0 0}
+.reqtable th:nth-child(1){width:78px}
+.reqtable th:nth-child(2){width:28%}
+.reqtable th:nth-child(3){width:124px}
+.reqtable th:nth-child(4){width:26%}
+.reqtable td:nth-child(3) .nowrap{white-space:normal}
+.flowbox .poslist,.reqtable .poslist{min-width:0;max-width:none}
 .poslist .pos a{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 .poslist .pos a:hover{color:var(--accent);text-decoration-color:currentColor}
 .poslist .pos.other,.poslist .pos.far{color:var(--muted)}
@@ -1120,7 +1137,7 @@ const riskAtNote = s => !shaOf(s.riskAt) ? null : riskStale(s)
   : el('span', { className: 'riskat', textContent: `（按 ${shaOf(s.riskAt)} 写）` });
 const callout = (label, text, kind = '') => text ? el('div', { className: 'callout ' + kind }, el('span', { className: 'label', textContent: label }), el('div', { className: 'body', textContent: text })) : null;
 const items = list => el('ul', { className: 'items' }, ...list.map(([t, txt]) => el('li', {}, pill(t), el('span', { textContent: txt }))));
-const table = (heads, rows, center = []) => el('div', { className: 'tablewrap' }, el('table', {},
+const table = (heads, rows, center = [], cls = '') => el('div', { className: 'tablewrap' + (cls ? ' ' + cls : '') }, el('table', {},
   el('thead', {}, el('tr', {}, ...heads.map((h, i) => el('th', { className: center.includes(i) ? 'c' : '', textContent: h })))),
   el('tbody', {}, ...rows.map(r => el('tr', {}, ...r.map((c, i) => el('td', { className: center.includes(i) ? 'c' : '' }, c)))))));
 // 验证情况：[标签, 文字, [[用例 id, 报告地址]], 来源]。来源 report = 由自测报告生成；manual = 导读手写（单测、待测项），可带链接但状态不来自报告
@@ -1474,7 +1491,7 @@ function spineView(sp) {
       table(['编号', '需求（出处）', '状态', '位置', '说明'], rows.map(({ r, ri }) => [
         el('span', {}, ...reqs(r.ids || [r.id])), el('div', {}, r.text || r.rule || '—', r.source ? el('div', { className: 'reqsrc', textContent: r.source }) : null),
         stCell(r),
-        posCell(posList(r.where && r.where.length ? r.where : (r.file ? r : null), r.repo), `r${ri}`, `需求主线 · 需求 ${r.id || ''}`, true), r.note || '—']), [0]));
+        posCell(posList(r.where && r.where.length ? r.where : (r.file ? r : null), r.repo), `r${ri}`, `需求主线 · 需求 ${r.id || ''}`, true), r.note || '—']), [0], 'reqtable'));
   } else out.push(el('h2', { textContent: '需求编号' }),
     el('p', { className: 'hint', textContent: '规则和校验所在的行，以及它对应的需求编号。这些编号也标在各章代码的行尾。' }),
     table(['规则', '需求编号', '位置'], sp.reqIds.map((r, ri) => [r.rule, r.ids.length ? el('span', {}, ...reqs(r.ids)) : '—', posCell(posList(r), `r${ri}`, `需求主线 · ${r.rule.length > 24 ? r.rule.slice(0, 24) + '…' : r.rule}`)])));
