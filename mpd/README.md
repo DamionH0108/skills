@@ -53,3 +53,5 @@ for s in bug-gate release-desk; do test ! -e ~/.claude/skills/$s && ln -s "$PWD/
 - 默认分支基线为最新的 `origin/master`。团队使用 `main` 时，在启动需求时明确指定。执行模型也可按本机可用模型覆盖。
 
 完整的拆分规则、会话归组、Jira 优先级与交接模板见 [SKILL.md](SKILL.md)。
+
+作者 [DamionH0108](https://github.com/DamionH0108)，MIT 许可证。复制或改编时请保留作者署名。

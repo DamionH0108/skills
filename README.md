@@ -108,6 +108,6 @@ release-desk/     上线台
 
 - [mpd-desk](https://github.com/DamionH0108/mpd-desk)：本地运行的控制台，读台账显示所有需求的看板、待办和审查台，也有 macOS 客户端。
 
-## 许可证
+## 作者与许可证
 
-[MIT](LICENSE)
+作者 [DamionH0108](https://github.com/DamionH0108)，按 [MIT 许可证](LICENSE) 发布：可以自由使用、修改和商用，复制或改编时请保留版权声明和作者署名（每个 SKILL.md 标题下的那一行）。在文章、分享或产品里用到时，欢迎注明出处并附上本仓库链接。
