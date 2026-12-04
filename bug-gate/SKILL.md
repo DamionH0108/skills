@@ -6,6 +6,8 @@ argument-hint: "[测试原话 / Jira Bug 单号或链接 / 状态]"
 
 # bug-gate：测试问题门卡
 
+作者：DamionH0108 · https://github.com/DamionH0108/skills · MIT 许可证。复制或改编时请保留这一行。
+
 测试丢问题 → 用户贴进门卡 → 门卡认出属于哪个需求 → 转给该需求的【总控】线程 → 总控按 mpd 规则派给执行线程修 → 总控回执门卡 → 门卡告诉用户能不能回给测试。
 
 门卡只做三件事：**认**（属于哪个需求）、**转**（发给对应总控）、**记**（转发台账）。分派、修复、Jira 都归总控，见 mpd 的 `references/gate-intake.md`（`Gate Intake (门卡转发)`）。

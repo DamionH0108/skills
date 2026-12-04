@@ -6,6 +6,8 @@ argument-hint: "[JIRA-KEY 或 Jira 链接] [涉及项目/端说明]"
 
 # MPD: Multi Project Demand Control
 
+Author: DamionH0108 · https://github.com/DamionH0108/skills · MIT License. Keep this line when you copy or adapt this skill.
+
 Use this as the short entry for multi-project demand control.
 
 When the arguments say 接班, this session is resuming its own demand after a context clear: follow `Context Budget (省 token)` → **Resume** and skip the steps below.
@@ -336,6 +338,15 @@ User decision 2026-12-03 (「改前三条」). A review of 39 `/mpd` sessions (a
 - Files and the ledger: search first (`rg -n`, `jq` on the ledger), then read the lines that matter (`Read` with `offset` / `limit`, `sed -n`). Do not re-read a file already read in this conversation unless it changed.
 - Commands: cut long output before it lands: `git log --oneline -n 20`, `git diff --stat` before the full diff, the last 40 lines of a test or build run, `jq` to pick JSON fields.
 - If the cut hid what a decision needs, read that part: trimming never replaces reading it.
+
+**Hand mechanical work to a small subagent (收尾交子代理).** User decision 2026-12-04 (「写进规则」, after asking whether execution threads could use a cheaper model). In the 53 execution threads measured (2026-11-01 to 12-04, 1,396 turns), commit-and-merge turns were 32% of their cost and build, lint and test runs 10%, at about 24 and 37 calls per turn, each call re-reading about 390k tokens of conversation; output was only 8–13% of any kind of turn, so lowering effort saves little. Neither job needs the conversation. Execution threads get this through the prompt snippet in `Peer Communication Between Execution Threads`.
+
+- Mechanical work that will take more than about five tool calls runs in a fresh subagent: Agent tool, `subagent_type: "general-purpose"`, `model: "sonnet"`, `effort: "medium"`, never a fork. That is pushing, merging into `develop` / `test` with the preflight and pre-push checks the user's rules require, switching back to the working branch and TSOps registration; and build, lint, type-check and unit-test runs. A single quick command stays in the thread.
+- The thread keeps the judgement: what to commit and the Chinese commit message (it commits, or puts the exact message in the brief), and analysing any failure.
+- The brief stands on its own, because the subagent does not see the conversation: repo path, working branch, targets, the scripts and gates to run, the user's words about this merge quoted, and what to report (per target: merge commit and resulting commit, original HEAD, yellow items; for checks: pass or fail and the last 40 lines of each failure).
+- The subagent stops and reports, changing nothing more, on a red preflight or pre-push check (exit code 3), a conflict, a dirty work tree or a failing check. It never resolves conflicts, fixes code or retries with other flags; the thread takes over and asks the user as the rules say.
+- Do not switch the thread's own model for this. The prompt cache is per model, so a switch writes the whole conversation again (12.5 times the price of reading it) and switching back writes it once more: for an average merge turn, Sonnet and back cost about 5% more than staying on Opus, while a Sonnet subagent (about 60k tokens at start, about 120k on average over 20–40 calls) cost about 70% less.
+- Where the client has no subagent with a model choice (Codex), do the work in the thread as before.
 
 ## Handoff Report
 
