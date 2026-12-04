@@ -4,6 +4,9 @@ Newest first, one bullet per rule change. `SKILL.md` keeps only the last-updated
 
 ## 2026-12-03
 
+- Context budget (省 token), after a token review of 39 `/mpd` sessions (81% of the cost was re-reading context, about 355k tokens per call): the control thread offers 换班 at stage boundaries (ledger and a new `controlResume` written first, then `clear_session` on itself and `/mpd <Jira> 接班` to resume in the same session, so the sidebar and children stay as they are).
+- Fewer wake-ups: child threads message the control thread only at milestones (START/DESIGN, Handoff, blocker, decision, readiness), the execution-prompt snippet says so, the control thread answers a wake-up that needs nothing in one line without tools, and never polls children with `list_events` / `list_sessions`.
+- `SKILL.md` slimmed from 131k to about 48k characters (about 40k → 14k tokens): stage-specific sections moved unchanged to `references/` (execution threads, requirement checklist, changing existing code, self-test, cross review, pre-merge review, code tour, review hub, gate intake, test build and platform, release desk), with an `On-demand References` table saying which file to read before which step. Execution prompts, `bug-gate` and `release-desk` now point to the files by path.
 - Independent reader recheck (复判): the reader marks earlier findings with `status` / `fixedAt` / `recheckNote` (新问题 for new ones), gives `reqIds` a `previousStatus`, and rewrites every risk reason with `at` set to the new basis; the template shows a 复判 column and status on finding cards and chips, 「上一版 → 现在」 in the 需求编号 table, and flags a risk reason whose `riskAt` differs from the spine's basis as not rewritten; after DEMO-220's recheck had to put all three into note text and kept pre-fix risk reasons
 - Risk `at` is the bare sha; the template also reads `repo@sha` and `{ repo, commit }`, after DEMO-220's reader wrote `repo@sha` and every chapter would have shown 理由没有重写
 

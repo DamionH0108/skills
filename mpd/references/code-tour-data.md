@@ -11,7 +11,7 @@ The template is fixed: copy it and change only the `mpd-basis` meta and the `DAT
 | `version` | Tour version label, such as `v3-2026-12-02`. Bump it on every regeneration. |
 | `oldTitles` | Only when chapters were added, removed or reordered since the last version: the old chapter titles by old page number, so the reader's 看懂了 marks and verdicts move with their chapters. Otherwise `[]`. |
 | `intro` | The 开始前 page: `title`, `what` (how to read), `flow` (the entry in one sentence), `highlight` (what the yellow edge means), `base` (code basis and baseline), `reqnote` (what the requirement ids mean), and the legend lists `tags` (risk tags), `vtags` (verification tags), `ctags` (coverage marks), each `[[tag, explanation]]`. |
-| `steps` | The chapters, in reading order (see **Order** in SKILL.md). |
+| `steps` | The chapters, in reading order (see **Order** in `code-tour.md`). |
 
 ## A chapter (`steps[]`)
 

@@ -70,7 +70,7 @@ Scope: every demand except `已上线` and `保留·勿归档`, using the status
 
 Report each gap that applies:
 
-Gaps 1 and 4 cover the user's own development subtasks: the frontend one, plus any other development subtask assigned to the user (for example the server subtask when the user carries the server, `SKILL.md` → `Server Execution Thread`).
+Gaps 1 and 4 cover the user's own development subtasks: the frontend one, plus any other development subtask assigned to the user (for example the server subtask when the user carries the server, `execution-threads.md` → `Server Execution Thread`).
 
 1. **前端子单未开始** (or 服务端子单未开始, and so on): the user's development subtask is 待办 while development has begun for that repo: the ledger records that the user approved EXECUTE for it, or its execution branch exists on `origin` with commits not in `origin/master`. Either is enough, because dev start belongs to the EXECUTE go-ahead, not to the first commit (`SKILL.md` → `Jira Coordination`). Next step: `/jira-sync-start <subtask>`.
 2. **主单未进开发中**: the main ticket is 待办 while a development subtask is 开发中 / 进行中 or later. Next step: the same dev start (it links a main ticket that is still 待办). A main ticket in 待评审 or another status before development: report `主单在<status>，jira-sync-start 不联动，等主单负责人`, with no command.

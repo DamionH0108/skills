@@ -29,7 +29,7 @@ argument-hint: "[Jira 单号… / 状态 / 回滚]"
 
 用户说「排上线」、收到 `【上线台登记】`、或每次开工时，对队列里每个需求：
 
-1. **上线清单**：读台账 `releaseChecklist`（格式见 mpd `SKILL.md` → `Release Desk (上线台)`）。旧台账是自由文本的，照样读，排队列时拆成条目，回执里请总控下次按新格式记。
+1. **上线清单**：读台账 `releaseChecklist`（格式见 mpd `references/release-desk.md`（`Release Desk (上线台)`））。旧台账是自由文本的，照样读，排队列时拆成条目，回执里请总控下次按新格式记。
 2. **分支**：每个仓库的 feature 分支（台账 `projects[].branch`），在该仓库任一 worktree 里 `git fetch -q origin master <branch>`。未发版提交：`git rev-list --count --no-merges origin/master..origin/<branch>`；为 0 或分支已是 `origin/master` 的祖先，就标「已发版」。
 3. **合并预演**（只读，不动工作区）：`git merge-tree --write-tree --name-only --no-messages origin/master origin/<branch>`。退出码 1 表示合进现在的 master 会冲突，列出冲突文件。同一个仓库有几个需求都要上时，按计划顺序再预演一次：先上的合进去以后，后上的还冲不冲突（用 `git merge-tree` 先算出先上那个的合并结果再比，或直接两两预演并说明是近似）。
 4. **Jira**（只读）：主单和测试子单状态，只用来判断能不能上（例如测试子单已完成、主单可验收）。
@@ -51,7 +51,7 @@ argument-hint: "[Jira 单号… / 状态 / 回滚]"
 
 - 只做用户在本会话**亲口确认过的那一步**。每一步单独确认，一次确认不覆盖后面的步骤。确认时写清：做什么、哪个环境、影响哪些需求、出问题怎么回滚。
 - **发版、合 master**：走 TSOps（发版时由 TSOps 合进 master）。上线台不在本地合并或推送 master、test、develop。
-- **TSOps AI 审核是合 pre 前的阻塞项**（2026-11-26）：发布单的 AI 审核没通过或没跑成，就不合 pre。审出的问题由用户贴给总控，总控核实后派执行线程修，修完重新触发审核。「合并到 pre（含风险）」只能由用户在上线台亲口决定。审核服务本身出故障（例如 HTTP 503）时，记下发布单号和报错，起草一段给运维的话交给用户，等修好再审。每个发布单是否一次通过，回执给总控记进台账 `tsopsReview`（见 mpd 的 Pre-merge Review）。
+- **TSOps AI 审核是合 pre 前的阻塞项**（2026-11-26）：发布单的 AI 审核没通过或没跑成，就不合 pre。审出的问题由用户贴给总控，总控核实后派执行线程修，修完重新触发审核。「合并到 pre（含风险）」只能由用户在上线台亲口决定。审核服务本身出故障（例如 HTTP 503）时，记下发布单号和报错，起草一段给运维的话交给用户，等修好再审。每个发布单是否一次通过，回执给总控记进台账 `tsopsReview`（见 mpd `references/pre-merge-review.md`）。
 - **改正式配置**（Unleash、Apollo、OSS、运维项）：多数由用户或对应负责人在平台上操作。上线台给出要改成什么值、怎么回读；做完回读核对。
 - 账号密码、验证码只由用户输入。
 - **每做完一步**：回读验证（例如 `git merge-base --is-ancestor origin/<branch> origin/master`、页面或接口的实际返回、配置回读），记进 `release/log/<日期>.md`，队列里改成「完成」。
