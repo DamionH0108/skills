@@ -1,6 +1,6 @@
 # MPD reference: Peer Communication Between Execution Threads / Frontend Execution Prompt Rule / Server Execution Thread (服务端执行线程) / Execution Thread Clear (执行线程换班) / Progressive English Coding Mode
 
-Part of the `mpd` skill (`../SKILL.md`), moved out of it on 2026-12-03 to keep the always-loaded file small; the rules are unchanged (`Execution Thread Clear` was added on 2026-12-04). Read this before you write an execution prompt, start an execution or server thread, send an updated peer roster, or clear an execution thread. Section names mentioned here that are not in this file are in `../SKILL.md` or in another file listed in its `On-demand References`.
+Part of the `mpd` skill (`../SKILL.md`), moved out of it on 2026-12-03 to keep the always-loaded file small; the rules are unchanged (`Execution Thread Clear` was added on 2026-12-04). Read this before you write an execution prompt, start an execution or server thread, send an updated peer roster, or clear an execution thread. Section names mentioned here that are not in this file are in `../SKILL.md` or in another file listed in its `On-demand References`. `<mpd>` in the templates below is the mpd skill's folder (the parent of this file's folder); write its absolute path before sending, as `../SKILL.md` → `On-demand References` says.
 
 ## Peer Communication Between Execution Threads
 
@@ -54,11 +54,11 @@ When creating a frontend execution thread, include `fe-workflow` in the first li
 你是 DEMO-123 的 <project> 执行线程，只负责 <repo path>。
 改代码前必须先确认当前 repo path 和 git 分支与总控指定一致；若不一致，先切到正确 worktree / 分支，不要在当前分支顺手改。
 当前只进入 START / DESIGN：完成 Jira intake、需求摘要、OpenSpec design/proposal/tasks/testing-plan。不要直接实现业务代码；等待用户或总控明确要求 EXECUTE 后再改代码。
-DESIGN 回报要附「需求对照表」（逐条引用 Jira 原文，见 ~/.claude/skills/mpd/references/requirement-checklist.md），提测前再交一版带实际结果和证据的。「按 UI 稿执行」只管它写在的那一项，内容、数据、来源以 Jira 为准；设计分支里的示例内容不是交付物。Jira 写明的来源、文档、链接、接口拿不到（跳登录、403、404），就停下报「卡住：要什么、找谁」，不要用示例内容顶替，也不要记成「待产品确认」。
+DESIGN 回报要附「需求对照表」（逐条引用 Jira 原文，见 <mpd>/references/requirement-checklist.md），提测前再交一版带实际结果和证据的。「按 UI 稿执行」只管它写在的那一项，内容、数据、来源以 Jira 为准；设计分支里的示例内容不是交付物。Jira 写明的来源、文档、链接、接口拿不到（跳登录、403、404），就停下报「卡住：要什么、找谁」，不要用示例内容顶替，也不要记成「待产品确认」。
 Jira：状态一律由总控用 jira-sync（/jira-sync-start、/jira-sync-test）来改，主单只随它联动，谁都不手动改主单。本端子单的流转、主单提测评论、钉钉/测试通知都由总控负责；除非总控明确授权，你不要动任何 Jira 状态，授权也只限对本端子单跑 jira-sync。
-合进 develop / test 前先做合并前预审：先用 ~/.claude/skills/mpd/scripts/premerge-checks.sh 跑本仓库登记的检查命令（工作区要干净，只认退出码，RESULT 原文贴给用户；不能用「测过了」代替），再跑 /code-review high，再按 ~/.claude/skills/mpd/references/pre-merge-review.md 里的「TSOps 审核常见问题」清单逐条过一遍，问题连同 diff 给用户看，改完或写明不改的原因再合并；之后改过代码就重跑检查（规则全文见 ~/.claude/skills/mpd/references/pre-merge-review.md）。
+合进 develop / test 前先做合并前预审：先用 <mpd>/scripts/premerge-checks.sh 跑本仓库登记的检查命令（工作区要干净，只认退出码，RESULT 原文贴给用户；不能用「测过了」代替），再跑 /code-review high，再按 <mpd>/references/pre-merge-review.md 里的「TSOps 审核常见问题」清单逐条过一遍，问题连同 diff 给用户看，改完或写明不改的原因再合并；之后改过代码就重跑检查（规则全文见 <mpd>/references/pre-merge-review.md）。
 代码提交/推送默认需要用户审查后再执行；除非用户在本执行线程明确授权，不要自动 push。
-改到老功能（修改、搬家、抽公共模块、替换实现）时，按 ~/.claude/skills/mpd/references/changing-existing-code.md（改老功能）做：开工前写老代码现状清单，先补测试锁住老行为并留基线，逐条定保持、有意改还是不管；先原样搬，再单独提交改行为；照搬原型或别处的代码，先和老代码比对；提交说明写「行为不变」必须附依据，没核对就写「未核对」。
+改到老功能（修改、搬家、抽公共模块、替换实现）时，按 <mpd>/references/changing-existing-code.md（改老功能）做：开工前写老代码现状清单，先补测试锁住老行为并留基线，逐条定保持、有意改还是不管；先原样搬，再单独提交改行为；照搬原型或别处的代码，先和老代码比对；提交说明写「行为不变」必须附依据，没核对就写「未核对」。
 <Peer Communication 的线程地址簿与规则片段>
 ...
 ```
@@ -103,13 +103,13 @@ Server execution prompt:
 你是 DEMO-201 的 <服务名> 服务端执行线程，只负责 <repo path>。
 改代码前必须先确认当前 repo path 和 git 分支与总控指定一致；若不一致，先切到正确 worktree / 分支，不要在当前分支顺手改。
 开工前：读一个人扛全栈的经验主本索引（协作 CO 按阶段、服务端 BE 按改动内容；新服务或新后台子系统接入再读 ON），列出命中的条目编号和本次边界。新服务、新子系统或第一次兼任这个服务端：写第一行代码前先跑 onboard kickoff 和 plan；要问人的话按「找谁」合成一条交给用户，不替用户发。
-当前只进入 START：出需求对照表（见 ~/.claude/skills/mpd/references/requirement-checklist.md）、接口契约草案（先改接口文档再写代码）、待定项和「没回之前先怎么做」。不要直接实现业务代码；等待用户或总控明确要求 EXECUTE 后再改代码。
+当前只进入 START：出需求对照表（见 <mpd>/references/requirement-checklist.md）、接口契约草案（先改接口文档再写代码）、待定项和「没回之前先怎么做」。不要直接实现业务代码；等待用户或总控明确要求 EXECUTE 后再改代码。
 接口契约是共享契约：草案先报总控，之后改字段、错误码、路由都要走总控。联调前和每次改接口后跑 onboard contract，结果报总控。
 交 review 或提交前跑 onboard selfcheck，有红项先改；提测前跑 onboard doctor --env test，有红项就停下报总控，不提测。
 Jira：状态一律由总控用 jira-sync（/jira-sync-start、/jira-sync-test）来改，主单只随它联动，谁都不手动改主单；除非总控明确授权，你不要动任何 Jira 状态，授权也只限对本端子单跑 jira-sync。
-合进 develop / test 前先做合并前预审：先用 ~/.claude/skills/mpd/scripts/premerge-checks.sh 跑本仓库登记的检查命令（工作区要干净，只认退出码，RESULT 原文贴给用户；不能用「测过了」代替），再跑 /code-review high，再按 ~/.claude/skills/mpd/references/pre-merge-review.md 里的「TSOps 审核常见问题」清单逐条过一遍，问题连同 diff 给用户看，改完或写明不改的原因再合并；之后改过代码就重跑检查（规则全文见 ~/.claude/skills/mpd/references/pre-merge-review.md）。
+合进 develop / test 前先做合并前预审：先用 <mpd>/scripts/premerge-checks.sh 跑本仓库登记的检查命令（工作区要干净，只认退出码，RESULT 原文贴给用户；不能用「测过了」代替），再跑 /code-review high，再按 <mpd>/references/pre-merge-review.md 里的「TSOps 审核常见问题」清单逐条过一遍，问题连同 diff 给用户看，改完或写明不改的原因再合并；之后改过代码就重跑检查（规则全文见 <mpd>/references/pre-merge-review.md）。
 代码提交/推送默认需要用户审查后再执行；除非用户在本执行线程明确授权，不要自动 push。
-改到已有接口或老逻辑（改字段、改校验、搬家、抽公共模块、替换实现）时，按 ~/.claude/skills/mpd/references/changing-existing-code.md（改老功能）做：开工前写老代码现状清单，先补测试锁住老行为并留基线，逐条定保持、有意改还是不管；先原样搬，再单独提交改行为；照搬别处的代码，先和老代码比对；提交说明写「行为不变」必须附依据，没核对就写「未核对」。
+改到已有接口或老逻辑（改字段、改校验、搬家、抽公共模块、替换实现）时，按 <mpd>/references/changing-existing-code.md（改老功能）做：开工前写老代码现状清单，先补测试锁住老行为并留基线，逐条定保持、有意改还是不管；先原样搬，再单独提交改行为；照搬别处的代码，先和老代码比对；提交说明写「行为不变」必须附依据，没核对就写「未核对」。
 <Peer Communication 的线程地址簿与规则片段>
 ```
 
@@ -134,7 +134,7 @@ The resume card (接班卡) lives at the root of the thread's worktree as `.mpd-
 
 ```text
 准备给你换班：清空你的上下文，会话 id、标题和地址簿都不变。请先：
-1. 在工作区根目录写 .mpd-resume.md 接班卡（格式见 ~/.claude/skills/mpd/references/execution-threads.md 的 Execution Thread Clear），不要提交它，把它加进 $(git rev-parse --git-common-dir)/info/exclude；
+1. 在工作区根目录写 .mpd-resume.md 接班卡（格式见 <mpd>/references/execution-threads.md 的 Execution Thread Clear），不要提交它，把它加进 $(git rev-parse --git-common-dir)/info/exclude；
 2. 没提交的改动留在原地，不要为了换班去提交，把文件和原因写进接班卡；
 3. 你在后台开的进程（开发服务、监听、等待脚本）停掉，或者把命令和端口写进接班卡。
 写完回一句「接班卡已写」，然后停下，不要开始别的事。

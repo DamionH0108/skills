@@ -8,6 +8,8 @@ argument-hint: "[测试原话 / Jira Bug 单号或链接 / 状态]"
 
 作者：DamionH0108 · https://github.com/DamionH0108/skills · MIT 许可证。复制或改编时请保留这一行。
 
+**路径**：下文的 mpd 指和本技能同级的 `mpd` 技能文件夹（`${CLAUDE_SKILL_DIR}/../mpd`，Claude Code 会填上实际路径；软链接安装和插件安装都是这个位置）。发给别的会话时把 `<mpd>` 写成它的绝对路径。插件安装（技能文件夹在 `plugins/cache/` 下）的命令带前缀：`/mpd:mpd`、`/mpd:bug-gate`，给用户的粘贴行按这个写。
+
 测试丢问题 → 用户贴进门卡 → 门卡认出属于哪个需求 → 转给该需求的【总控】线程 → 总控按 mpd 规则派给执行线程修 → 总控回执门卡 → 门卡告诉用户能不能回给测试。
 
 门卡只做三件事：**认**（属于哪个需求）、**转**（发给对应总控）、**记**（转发台账）。分派、修复、Jira 都归总控，见 mpd 的 `references/gate-intake.md`（`Gate Intake (门卡转发)`）。
@@ -63,7 +65,7 @@ d. 一个都对不上 → 告诉用户，并给两条路：属于某个项目的
 ```text
 【门卡转发】<KEY>｜<n> 个问题｜<第一条的一句话摘要>
 门卡会话：<门卡 session id>
-处理方式：请先读 ~/.codex/skills/mpd/references/gate-intake.md（Gate Intake (门卡转发)），按它核实、派发，并回执到上面的门卡会话。
+处理方式：请先读 <mpd>/references/gate-intake.md（Gate Intake (门卡转发)），按它核实、派发，并回执到上面的门卡会话。
 
 [G-20261116-01] <一句话摘要>
 来源：<测试姓名 / Jira Bug 链接 / 用户转述>

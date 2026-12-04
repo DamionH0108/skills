@@ -35,6 +35,26 @@ flowchart LR
 
 ## 安装
 
+两种装法选一种，都装的话同一个技能会出现两份。
+
+### Claude Code：装插件（推荐）
+
+```sh
+claude plugin marketplace add DamionH0108/skills
+```
+
+```sh
+claude plugin install mpd@damionh0108
+```
+
+三个技能装在一个插件里，命令带插件前缀：`/mpd:mpd`、`/mpd:bug-gate`、`/mpd:release-desk`。更新（重开会话后生效）：
+
+```sh
+claude plugin marketplace update damionh0108 && claude plugin update mpd@damionh0108
+```
+
+### Claude Code 或 Codex：链接到技能目录
+
 ```sh
 git clone https://github.com/DamionH0108/skills.git
 cd skills
@@ -59,7 +79,7 @@ mkdir -p ~/.codex/skills && for s in mpd bug-gate release-desk; do test -e ~/.co
 ## 开始用
 
 1. 建一个私有的台账仓库（例如 `~/projects/mpd-control`），在里面开一个新会话。
-2. 输入 `/mpd DEMO-123 协调前台和管理后台的订阅设置`（Codex 里用 `$mpd`）。
+2. 输入 `/mpd DEMO-123 协调前台和管理后台的订阅设置`（插件安装用 `/mpd:mpd`，Codex 里用 `$mpd`）。
 3. 总控会先整理需求卡（目标、范围、涉及仓库、共享接口、风险），再为每个仓库开执行线程。需要你拍板的地方它会问你。
 
 ## 模型
@@ -94,6 +114,7 @@ mkdir -p ~/.codex/skills && for s in mpd bug-gate release-desk; do test -e ~/.co
 ## 目录
 
 ```
+.claude-plugin/  Claude Code 插件和插件市场清单
 mpd/
   SKILL.md        总控规则主文件（入口）
   references/     按阶段读的细则：执行线程、自测、代码导读、交叉审查、合并前检查……

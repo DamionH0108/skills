@@ -8,6 +8,8 @@ argument-hint: "[Jira 单号… / 状态 / 回滚]"
 
 作者：DamionH0108 · https://github.com/DamionH0108/skills · MIT 许可证。复制或改编时请保留这一行。
 
+**路径**：下文的 mpd 指和本技能同级的 `mpd` 技能文件夹（`${CLAUDE_SKILL_DIR}/../mpd`，Claude Code 会填上实际路径；软链接安装和插件安装都是这个位置）。
+
 需求进入「待上线」→ 总控登记到上线台 → 上线台汇总所有待上线需求，排顺序、预演冲突、写回滚 → 用户逐步确认 → 上线台按确认执行或指引、回读核对 → 回执各总控 → 总控更新台账和 Jira。
 
 为什么是共用一个：用户经常同时跑多个需求，上线的麻烦常出在需求之间。2026-11-22 预演：DEMO-209 已发版进 master 后，DEMO-208 合进 master 会在 4 个文件上冲突（`composables/track/download.ts`、`middleware/download.global.ts` 和两个测试文件）。每个需求各开一个上线线程，彼此看不到这种冲突。

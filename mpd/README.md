@@ -17,7 +17,17 @@
 
 ## 安装
 
-先下载整个技能仓库：
+**Claude Code 插件（推荐）**：一次装好 mpd、门卡和上线台，命令是 `/mpd:mpd`、`/mpd:bug-gate`、`/mpd:release-desk`。
+
+```sh
+claude plugin marketplace add DamionH0108/skills
+```
+
+```sh
+claude plugin install mpd@damionh0108
+```
+
+**链接到技能目录**（Claude Code 或 Codex，和插件二选一）：先下载整个技能仓库：
 
 ```sh
 git clone https://github.com/DamionH0108/skills.git
@@ -42,7 +52,7 @@ mkdir -p ~/.codex/skills && test ! -e ~/.codex/skills/mpd && ln -s "$PWD/mpd" ~/
 for s in bug-gate release-desk; do test ! -e ~/.claude/skills/$s && ln -s "$PWD/$s" ~/.claude/skills/$s; done
 ```
 
-保留下载的仓库目录。打开新会话，在 Claude Code 中输入 `/mpd DEMO-123 协调前台和管理后台的订阅设置`，在 Codex 中用 `$mpd` 加上需求说明。更新时在下载的仓库中运行 `git pull --ff-only`。
+保留下载的仓库目录。打开新会话，在 Claude Code 中输入 `/mpd DEMO-123 协调前台和管理后台的订阅设置`（插件安装用 `/mpd:mpd`），在 Codex 中用 `$mpd` 加上需求说明。链接安装更新时在下载的仓库中运行 `git pull --ff-only`；插件安装运行 `claude plugin marketplace update damionh0108 && claude plugin update mpd@damionh0108`，重开会话生效。
 
 ## 使用前
 

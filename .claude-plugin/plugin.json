@@ -1,0 +1,13 @@
+{
+  "name": "mpd",
+  "description": "Run one requirement across several repositories: a control thread, one execution thread per repo, a bug intake desk (bug-gate) and a release desk (release-desk).",
+  "author": {
+    "name": "DamionH0108",
+    "url": "https://github.com/DamionH0108"
+  },
+  "homepage": "https://github.com/DamionH0108/skills",
+  "repository": "https://github.com/DamionH0108/skills",
+  "license": "MIT",
+  "keywords": ["multi-repo", "orchestration", "jira", "release", "code-review", "skills"],
+  "skills": ["./mpd", "./bug-gate", "./release-desk"]
+}

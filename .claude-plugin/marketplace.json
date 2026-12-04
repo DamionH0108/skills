@@ -1,0 +1,17 @@
+{
+  "name": "damionh0108",
+  "owner": {
+    "name": "DamionH0108"
+  },
+  "metadata": {
+    "description": "Skills by DamionH0108 for Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "mpd",
+      "source": "./",
+      "description": "Run one requirement across several repositories: a control thread, one execution thread per repo, a bug intake desk and a release desk.",
+      "category": "productivity"
+    }
+  ]
+}
