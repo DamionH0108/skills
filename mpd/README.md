@@ -7,7 +7,7 @@
 | 线程 | 做什么 |
 | --- | --- |
 | 总控 | 记台账、找用户拍板、派活、核实回报、处理 Jira 和通知 |
-| 执行线程 | 一个仓库一个；前端从 `fe-workflow` 开始，服务端先出接口契约；合进 develop / test 前先跑合并前检查（[scripts/premerge-checks.sh](scripts/premerge-checks.sh)，只认退出码），再做代码审查 |
+| 执行线程 | 一个仓库一个；前端从 `fe-workflow` 开始，服务端先出接口契约；合进 develop / test 前先跑合并前检查（[scripts/premerge-checks.sh](scripts/premerge-checks.sh)，只认退出码）和改动范围检查（[scripts/scope-check.sh](scripts/scope-check.sh)），再做代码审查 |
 | 自测线程 | 只测不改，默认在你已登录的 Chrome 里测，每条用例留关键截图；别的浏览器内核和设备模拟才用 Playwright |
 | 交叉审查 | 只读子代理，联调前和提测前对比前后端已推送的代码 |
 | 独立读者 | 不写代码、不参与自测的子代理，从固定提交写需求主线、标风险、列没覆盖的组合 |
@@ -58,7 +58,7 @@ for s in bug-gate release-desk; do test ! -e ~/.claude/skills/$s && ln -s "$PWD/
 
 - 在自己的私有台账目录启动总控；不要把真实需求、会话 ID 或业务代码放入这个公开仓库。
 - 前端执行流程引用独立的 `fe-workflow`；本仓库不包含该插件或 Jira 授权。要读写 Jira，须先配置相应连接和权限。
-- 规则里还引用了作者团队自己的工具：发版平台 TSOps（分支登记）、`jira-sync`（fe-toolkit 插件的 `/jira-sync-start`、`/jira-sync-test`）、新服务接入助手 `onboard`、本机菜单栏的 `~/.config/dev-services` 登记表。没有这些工具时，跳过对应步骤或换成你自己的。
+- 规则里还引用了作者团队自己的工具：发版平台 TSOps（分支登记）、`jira-sync`（fe-toolkit 插件的 `/jira-sync-start`、`/jira-sync-test`）、新服务接入助手 `onboard`、本机菜单栏的 `~/.config/dev-services` 登记表、测试平台（自动跑用例、提缺陷）和 AI 修 bug 平台（给缺陷开修复 MR）。没有这些工具时，跳过对应步骤或换成你自己的。
 - 文中的单号（`DEMO-…`）、仓库名、地址都是占位，来自真实需求的经验已去掉具体信息。
 - 默认分支基线为最新的 `origin/master`。团队使用 `main` 时，在启动需求时明确指定。执行模型也可按本机可用模型覆盖。
 

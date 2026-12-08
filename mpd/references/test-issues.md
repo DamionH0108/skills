@@ -1,0 +1,65 @@
+# MPD reference: Test Issue Progress (测试问题交付进度)
+
+Part of the `mpd` skill (`../SKILL.md`). Read this when you record a problem or suggestion from testing, whatever its source (the gate, a Jira bug, a real test-platform defect, the user pasting it), and every time one moves. Section names mentioned here that are not in this file are in `../SKILL.md` or in another file listed in its `On-demand References`.
+
+User decision 2026-12-07 (「写进规则并改看板」). The user had asked 「测试丢一个bug或者优化建议之后，我们改完之后怎么知道交付了，到测试了」. A check of the ledgers found three problems:
+
+- Each `testIssues` status was free text, and the console guessed from words. Any 「已合」 counted as 等测试复测, including fixes only in `develop`.
+- DEMO-220's F17 still read 「待用户定」 after its fix reached `test` (f0e1003), so the console counted it as 没修.
+- Nothing recorded whether the tester had been told. DEMO-218's T9–T11 all ended 「test 流水线成功；未在 test 回归」.
+
+The gate's 已修复待回测 receipt did not fill the gap either: the gate log held one item, because most problems arrive as Jira bugs or pasted by the user.
+
+## Fields
+
+Every `testIssues` entry carries, besides `id` (stable, never reused; gate items keep their `gateId` too), a summary, `source` and the free-text `status` (the story, as before):
+
+- `progress`: exactly one of the values below. This is what readers count; `status` explains it.
+
+  | `progress` | Means | Set when |
+  | --- | --- | --- |
+  | `待你定` | A suggestion, a scope change or 「is this even a bug?」, waiting for the user (or product through the user) | recorded; it also has a `needsYou` item |
+  | `已派发` | An execution thread is fixing it, or it is queued for one | dispatched or queued |
+  | `待你审` | Fixed in the execution thread; waits for the user's review and merge go-ahead | the thread reports the fix (`G-… 已修复待审` or its own report) and the control thread has looked at the diff |
+  | `已进 test` | Every commit in `commits` is in `origin/test` | after the merge, checked with `git fetch` then `git merge-base --is-ancestor <sha> origin/test` in that repo |
+  | `已构建` | The `test` pipeline that contains the fix succeeded: it is deployed on the test environment | `Test Build Reminder` reports success |
+  | `已通知测试` | The tester knows what to retest, where, and from which commit | the user says it was sent (the console's 「已发」 button), or the platform's own retest started (below) |
+  | `测试通过` | The tester or the user confirmed it, or the control thread verified it on the test environment | confirmed |
+  | `不修` | Closed without a fix: not a bug, won't fix, duplicate, not this demand, or the user declined the suggestion | decided, with the reason in `status` |
+
+- `commits`: the fix commits, `["<repo>@<sha>"]`. `<repo>` is the folder name under `~/projects`, as in `projects[].repo`. `<sha>` has at least 9 characters. List the commits on the feature or hotfix branch, not the merge commits on `develop` / `test`. Add them as soon as the thread reports the fix (`待你审`), before anything is pushed: the console shows each commit's diff from the local repo, so an unpushed commit can be read while the user decides.
+- `owner`: who fixes it. `前端` when the fix is ours (in a repo of `projects[]`). Otherwise the other side and the person: `服务端（张三）`, `产品（…）`. Both sides: `前端 + 服务端（…）`. A missing `owner` reads as `前端` (older entries). Set it when the issue is recorded, and change it when the fix moves to another side. Rule 8 says how someone else's issue moves.
+- `progressAt`: when `progress` last changed, `YYYY-MM-DD HH:MM`. Use the same time as `brief.updatedAt` in that commit (`Brief (简报)` rule 5: from git, never the system clock).
+- `notified`: who was told, how and when (「12-07 王五，钉钉」), set together with `已通知测试`.
+
+## Rules
+
+1. **Move on evidence, in the same commit.** Change `progress` in the ledger commit that records the event, and update `brief` / `needsYou` and the pin in that commit and turn (`Brief (简报)` rule 5). Never jump a step because it is "surely done": `已进 test` and `已构建` are checked as the table says.
+2. **Reopened.** When the tester (or the user, or a retest) says it is still wrong, set `已派发` again, say why in `status`, and keep the old commits in `commits` next to the new ones.
+3. **Telling the tester is the user's item.** At `已构建`, add one `needsYou` item per tester and build round:
+   - `do`: 「告诉<测试>：<ids> 可以在 test 复测了」
+   - `refField`: `testIssues`; `refs`: the ids built in this round
+   - `message`: ready to send: what to retest, the environment, the commit, and the steps when they are not obvious
+   - `who`: the tester
+   The console offers 「已发」 for it. When the user answers 已发, set `已通知测试` and `notified`, and remove the item in the same commit. Fixes of real test-platform defects need no item: once the control thread sets the platform's bug to 已解决 (`Test Platform Auto-Run` → `Platform defects`), set `已通知测试` with `notified` 「测试平台 30 分钟后自动复测」.
+4. **Suggestions.** An optimization suggestion from testing starts at `待你定`, with an `openQuestions` or `needsYou` item as `Gate Intake` says. Once the user agrees, it moves like a bug (`已派发` …). If they decline, it moves to `不修`.
+5. **Gate receipts follow progress.** `已派发` → receipt 已派发. `待你审` → 已修复待审. `已构建` → 已修复待回测, with commit, branch and environment (`Gate Intake` step 6). Once every entry with that `gateId` is `测试通过` or `不修` → receipt 关闭, with each id's result (and the reason for 不修); the gate then closes its item. A gate forward can be split into several entries (one `gateId`, several ids), so check all of them. User decision 2026-12-07 (「改，加上」): nothing told the gate when a fix was confirmed, so DEMO-208's G-20261123-01 still read 已派发 in the gate two weeks after the demand was released.
+6. **Rework return.** A demand that went back to `开发中` for test issues leaves it once our part of the rework is done, without waiting for the retest (user decision 2026-12-07): every fix is `已构建` or later and self-tested, and every issue is `已构建`, `已通知测试`, `测试通过` or `不修`, or waits only on someone else with no frontend code to write yet. The exact conditions and the target stage are in `references/sidebar-stages.md` → `Move it back the same way it left`.
+7. **Backfill.** Open entries (not `测试通过` / `不修`) get `progress`, `commits` when there was a fix, and `owner` when the fix is not ours, the next time the control thread updates the ledger. Settled entries may stay as they are. Readers fall back to guessing from `status` only for entries without `progress`.
+8. **Someone else's fix.** When `owner` does not contain `前端`, the fix is not ours. User decision 2026-12-08 (「改，也写进规则」): DEMO-203's T5 is a server bug fixed in notify-api MR 8, and the console's gate panel read 「台账里还没记修复提交」 for it, as if we had missed a commit. Only DEMO-203 and DEMO-218 had written an `owner`, each in its own wording.
+   - `commits` stays empty. Their commits live in their repo and are not ours to review. Write their MR or branch in `status`, e.g. 「notify-api MR 8，待张三合并」.
+   - `progress` uses the same ladder, without `待你审`:
+     - `已派发` while they fix it: it was handed to them, or the Jira bug is assigned to them.
+     - `已进 test` / `已构建` when they say so, or Jira or the MR shows it merged and deployed. We run no git check on their repo, so name the source in `status`.
+     - `已通知测试` and `测试通过` as for ours. Rule 3's `needsYou` item is added only when the user is the one to tell the tester. When the other side told the tester itself, set `已通知测试` once they say so.
+   - Waiting on them is not the user's item. Add a `needsYou` item only when the user has to chase them or decide something.
+   - At `已派发` it waits only on someone else, so it does not hold a rework in `开发中` (rule 6).
+   - If frontend code turns out to be needed too, change `owner` to `前端 + …`, and our part follows the usual ladder.
+
+## Readers
+
+- The MPD console (`mpd-desk`) counts each demand's issues by `progress` on its card: 没修, 修好未进 test, 已进 test 未告诉测试, 等测试复测. Someone else's issue at `已派发` counts as 等别人修, in grey, not as 没修.
+- On the demand page, each issue shows its steps and its commits. For each commit it shows what the local git says: whether it is in `origin/test`, and whether the last successful `test` pipeline contains it (with `glab`, like the console's test-build panel). Click a commit to open its diff.
+- The console flags a `progress` that is behind git (the commits are already deployed) or ahead of it (`已进 test` but a commit is not in the local `origin/test`, which can also mean the local copy has not been fetched).
+- The sweep reports the same gaps in its `Brief check` (`references/sidebar-stages.md`).
+- The console's gate panel shows, for each gate item, the ids, `progress` and `commits` of the entries with its `gateId`. The card's status follows that `progress` when the gate log is behind (the gate only hears of 已派发, 已修复待审, 已修复待回测 and 关闭). An item whose entries are all `测试通过` / `不修` moves to the panel's 已结束 list even before the 关闭 receipt arrives. An item whose entries are all someone else's reads 等<side> (等服务端) while they are `已派发`, and 「<owner>修，提交不记在我们台账」 instead of 「台账里还没记修复提交」.

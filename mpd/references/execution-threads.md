@@ -57,6 +57,7 @@ When creating a frontend execution thread, include `fe-workflow` in the first li
 DESIGN 回报要附「需求对照表」（逐条引用 Jira 原文，见 <mpd>/references/requirement-checklist.md），提测前再交一版带实际结果和证据的。「按 UI 稿执行」只管它写在的那一项，内容、数据、来源以 Jira 为准；设计分支里的示例内容不是交付物。Jira 写明的来源、文档、链接、接口拿不到（跳登录、403、404），就停下报「卡住：要什么、找谁」，不要用示例内容顶替，也不要记成「待产品确认」。
 Jira：状态一律由总控用 jira-sync（/jira-sync-start、/jira-sync-test）来改，主单只随它联动，谁都不手动改主单。本端子单的流转、主单提测评论、钉钉/测试通知都由总控负责；除非总控明确授权，你不要动任何 Jira 状态，授权也只限对本端子单跑 jira-sync。
 合进 develop / test 前先做合并前预审：先用 <mpd>/scripts/premerge-checks.sh 跑本仓库登记的检查命令（工作区要干净，只认退出码，RESULT 原文贴给用户；不能用「测过了」代替），再跑 /code-review high，再按 <mpd>/references/pre-merge-review.md 里的「TSOps 审核常见问题」清单逐条过一遍，问题连同 diff 给用户看，改完或写明不改的原因再合并；之后改过代码就重跑检查（规则全文见 <mpd>/references/pre-merge-review.md）。
+改公用代码（总控给的公用代码清单里的文件）前先停下，写明原因和有哪些地方在用，经总控问过用户再改；合进 test 前跑 <mpd>/scripts/scope-check.sh，退出码 4 就停下不合并，把这几个文件的改动给用户看（见 <mpd>/references/pre-merge-review.md 的 Scope check）。
 代码提交/推送默认需要用户审查后再执行；除非用户在本执行线程明确授权，不要自动 push。
 改到老功能（修改、搬家、抽公共模块、替换实现）时，按 <mpd>/references/changing-existing-code.md（改老功能）做：开工前写老代码现状清单，先补测试锁住老行为并留基线，逐条定保持、有意改还是不管；先原样搬，再单独提交改行为；照搬原型或别处的代码，先和老代码比对；提交说明写「行为不变」必须附依据，没核对就写「未核对」。
 <Peer Communication 的线程地址簿与规则片段>
@@ -74,6 +75,7 @@ change-id / OpenSpec 产物：
 需求对照表（开工前版，见 Requirement Checklist）：
 老功能现状清单、处理方式与锁行为的测试（改老功能时，见 Changing Existing Code）：
 合并前检查命令（每条在 origin/master 上跑过，附 RESULT 原文；收窄、不放或只在分支上跑的写原因；不带 --fix；见 Pre-merge Review）：
+公用代码清单（建议，只列全站入口和很多页面共用的，不整目录列）与本需求要改的公用代码及原因（见 Pre-merge Review → Scope check）：
 卡住项（拿不到的东西 / 要找谁）：
 待确认问题：
 共享契约影响：
@@ -108,6 +110,7 @@ Server execution prompt:
 交 review 或提交前跑 onboard selfcheck，有红项先改；提测前跑 onboard doctor --env test，有红项就停下报总控，不提测。
 Jira：状态一律由总控用 jira-sync（/jira-sync-start、/jira-sync-test）来改，主单只随它联动，谁都不手动改主单；除非总控明确授权，你不要动任何 Jira 状态，授权也只限对本端子单跑 jira-sync。
 合进 develop / test 前先做合并前预审：先用 <mpd>/scripts/premerge-checks.sh 跑本仓库登记的检查命令（工作区要干净，只认退出码，RESULT 原文贴给用户；不能用「测过了」代替），再跑 /code-review high，再按 <mpd>/references/pre-merge-review.md 里的「TSOps 审核常见问题」清单逐条过一遍，问题连同 diff 给用户看，改完或写明不改的原因再合并；之后改过代码就重跑检查（规则全文见 <mpd>/references/pre-merge-review.md）。
+改公用代码（总控给的公用代码清单里的文件）前先停下，写明原因和有哪些地方在用，经总控问过用户再改；合进 test 前跑 <mpd>/scripts/scope-check.sh，退出码 4 就停下不合并，把这几个文件的改动给用户看（见 <mpd>/references/pre-merge-review.md 的 Scope check）。
 代码提交/推送默认需要用户审查后再执行；除非用户在本执行线程明确授权，不要自动 push。
 改到已有接口或老逻辑（改字段、改校验、搬家、抽公共模块、替换实现）时，按 <mpd>/references/changing-existing-code.md（改老功能）做：开工前写老代码现状清单，先补测试锁住老行为并留基线，逐条定保持、有意改还是不管；先原样搬，再单独提交改行为；照搬别处的代码，先和老代码比对；提交说明写「行为不变」必须附依据，没核对就写「未核对」。
 <Peer Communication 的线程地址簿与规则片段>

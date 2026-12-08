@@ -28,9 +28,10 @@ flowchart LR
 ```
 
 - **一个需求一个总控。** 总控只协调不写业务代码，需求的范围、共享接口、决定和进度都记在台账里（一个你自己的私有 git 仓库，每个需求一个目录）。
-- **一个仓库一个执行线程。** 执行线程是总控的子会话，在各自的 worktree 里开发，统一分支名，合进测试分支前先跑[合并前检查](mpd/scripts/premerge-checks.sh)。
+- **一个仓库一个执行线程。** 执行线程是总控的子会话，在各自的 worktree 里开发，统一分支名，合进测试分支前先跑[合并前检查](mpd/scripts/premerge-checks.sh)和[改动范围检查](mpd/scripts/scope-check.sh)，碰到计划外的公用代码就停下等你同意。
 - **只读的帮手。** 自测线程只测不改；交叉审查对比前后端已推送的代码；独立读者从固定提交写需求主线，生成一页[代码导读](mpd/templates/code-tour.html)，方便你审查。
 - **阶段看得见。** 总控在侧栏按 `开发中 → 待测试 → 测试中 → 待上线 → 已上线` 分区移动，执行线程跟着它走。
+- **测试问题跟到底。** 每条测试问题记交付进度（待你定 → 已派发 → 待你审 → 已进 test → 已构建 → 已通知测试 → 测试通过）、修复提交和谁来修，别人修的不记我们的提交。门卡还能定时从 Jira 自动收测试手工提的 bug 单（要自己配 `~/.config/bug-gate/auto-intake.json` 和定时任务，见 [auto-intake.md](bug-gate/references/auto-intake.md)）。
 - **省 token。** 子线程只在关键节点叫醒总控；阶段之间总控和执行线程可以清空上下文，再靠台账和接班卡接着做（规则见 [SKILL.md](mpd/SKILL.md) 的 Context Budget）。
 
 ## 安装
@@ -119,7 +120,7 @@ mpd/
   SKILL.md        总控规则主文件（入口）
   references/     按阶段读的细则：执行线程、自测、代码导读、交叉审查、合并前检查……
   templates/      代码导读页面模板
-  scripts/        合并前检查、等测试流水线
+  scripts/        合并前检查、改动范围检查、等测试流水线
   CHANGELOG.md    每条规则改动的原因和日期
 bug-gate/         门卡
 release-desk/     上线台
