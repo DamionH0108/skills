@@ -54,7 +54,7 @@ When creating a frontend execution thread, include `fe-workflow` in the first li
 你是 DEMO-123 的 <project> 执行线程，只负责 <repo path>。
 改代码前必须先确认当前 repo path 和 git 分支与总控指定一致；若不一致，先切到正确 worktree / 分支，不要在当前分支顺手改。
 当前只进入 START / DESIGN：完成 Jira intake、需求摘要、OpenSpec design/proposal/tasks/testing-plan。不要直接实现业务代码；等待用户或总控明确要求 EXECUTE 后再改代码。
-DESIGN 回报要附「需求对照表」（逐条引用 Jira 原文，见 <mpd>/references/requirement-checklist.md），提测前再交一版带实际结果和证据的。「按 UI 稿执行」只管它写在的那一项，内容、数据、来源以 Jira 为准；设计分支里的示例内容不是交付物。Jira 写明的来源、文档、链接、接口拿不到（跳登录、403、404），就停下报「卡住：要什么、找谁」，不要用示例内容顶替，也不要记成「待产品确认」。
+DESIGN 回报要附「需求对照表」（逐条引用 Jira 原文，见 <mpd>/references/requirement-checklist.md），提测前再交一版带实际结果和证据的。「按 UI 稿执行」只管它写在的那一项，内容、数据、来源以 Jira 为准；设计分支里的示例内容不是交付物。有 UI 设计分支（design/<日期>/<人>_<Jira>）时，DESIGN 回报写明分支、头提交和它改了哪些文件；EXECUTE 时把它普通 merge 进 feature 分支，在上面补需求、改和 Jira 不一致处、写测试，不另写一份（见 <mpd>/references/execution-threads.md → UI design branch）。Jira 写明的来源、文档、链接、接口拿不到（跳登录、403、404），就停下报「卡住：要什么、找谁」，不要用示例内容顶替，也不要记成「待产品确认」。
 Jira：状态一律由总控用 jira-sync（/jira-sync-start、/jira-sync-test）来改，主单只随它联动，谁都不手动改主单。本端子单的流转、主单提测评论、钉钉/测试通知都由总控负责；除非总控明确授权，你不要动任何 Jira 状态，授权也只限对本端子单跑 jira-sync。
 合进 develop / test 前先做合并前预审：先用 <mpd>/scripts/premerge-checks.sh 跑本仓库登记的检查命令（工作区要干净，只认退出码，RESULT 原文贴给用户；不能用「测过了」代替），再跑 /code-review high，再按 <mpd>/references/pre-merge-review.md 里的「TSOps 审核常见问题」清单逐条过一遍，问题连同 diff 给用户看，改完或写明不改的原因再合并；之后改过代码就重跑检查（规则全文见 <mpd>/references/pre-merge-review.md）。
 改公用代码（总控给的公用代码清单里的文件）前先停下，写明原因和有哪些地方在用，经总控问过用户再改；合进 test 前跑 <mpd>/scripts/scope-check.sh，退出码 4 就停下不合并，把这几个文件的改动给用户看（见 <mpd>/references/pre-merge-review.md 的 Scope check）。
@@ -73,6 +73,7 @@ START/DESIGN report shape:
 change-id / OpenSpec 产物：
 确认范围：
 需求对照表（开工前版，见 Requirement Checklist）：
+UI 设计分支（分支、头提交、改了哪些文件；设计已做 / 我们要补 / 和 Jira 不一致，见 UI design branch）：
 老功能现状清单、处理方式与锁行为的测试（改老功能时，见 Changing Existing Code）：
 合并前检查命令（每条在 origin/master 上跑过，附 RESULT 原文；收窄、不放或只在分支上跑的写原因；不带 --fix；见 Pre-merge Review）：
 公用代码清单（建议，只列全站入口和很多页面共用的，不整目录列）与本需求要改的公用代码及原因（见 Pre-merge Review → Scope check）：
@@ -81,6 +82,22 @@ change-id / OpenSpec 产物：
 共享契约影响：
 是否可进入 EXECUTE：
 ```
+
+### UI design branch (设计分支)
+
+User decision 2026-12-08, DEMO-229: 「直接以UI提供的分支开发，合并到我们的feature分支里来。明白意思？」, then 「对的，UI类的就是这样搞。通知给mpd改规则吧」. It replaces rewriting the design on the feature branch with the design branch kept as a reference only (DEMO-229's D1, changed to D8). In DEMO-229 the UI had committed f0e1001 on `design/2026-12-07/<person>_DEMO-229` (Hero.vue, pluginIntro.ts, home.json) with a handoff note and a preview address.
+
+- **Find it at DESIGN.** The execution thread looks for the UI's branch for this Jira (`git ls-remote --heads origin 'design/*'`, matched by the Jira key; names look like `design/<date>/<person>_<Jira>`) and any handoff note the UI attached. The DESIGN report names the branch, its head commit and the files it changes (`git diff --stat origin/master...origin/<design branch>`).
+- **Merge it, do not rewrite it.** Merge the design branch into the feature branch with a plain merge, `git merge --no-ff origin/<design branch>` (no cherry-pick, squash or rebase), message 「【Chore】合入 UI 设计分支 <branch>」. Then build on top of it: the requirement items the design did not cover, corrections where it differs from Jira, tests. Sample content in it is still not a deliverable: replace it with what Jira names (the prompt rule above).
+- **Checks before the merge** (the control thread, or the execution thread reporting to it):
+  - `git log --oneline origin/master..origin/<design branch>` lists only the UI's commits for this Jira. Anything else (the branch was cut from `develop` or `test`, or carries another demand) stops the merge and goes to the user.
+  - Note how far `origin/master` has moved past the design branch's base. A lag alone is fine.
+  - `git merge-tree --write-tree <feature branch> origin/<design branch>` reports no conflict. A conflict stops the merge and goes to the user, like any merge (`~/.claude/CLAUDE.md` merge rules).
+  - When the UI adds commits to the design branch later, merge it again the same way; never copy files across.
+- **Changing an existing feature.** Order: lock the old behaviour with tests on the `master` baseline first (`references/changing-existing-code.md`), then merge the design branch, then walk its diff against the requirement checklist and the old-behaviour list. The DESIGN report lists three groups: 设计已做, 我们要补, 和 Jira 不一致. Each 和 Jira 不一致 point is recorded as an ordinary decision (DEMO-229 D7: the design dropped the full stop on mobile; Jira keeps it).
+- **Same review as our own code.** The merged design commits are part of the feature's diff: the pre-merge checks, `/code-review` and the scope check cover them. A shared file the design touched needs the user's yes like any shared-code change.
+- **Product prototype branches** (`prd/*`) are not covered. Ask the user before merging one.
+- **Not settled here:** whether the UI's handoff note counts as the final spec. DEMO-229 treated it so (「按交接说明定稿」) as a one-off decision; ask for each demand.
 
 ## Server Execution Thread (服务端执行线程)
 
