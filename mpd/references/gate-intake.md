@@ -22,7 +22,7 @@ When one arrives:
    - 已派发: which execution thread got it.
    - 需补充: the exact questions for the tester.
    - 已修复待审: the fix is done in the execution thread and waits for the user's review and push authorization; name the thread to open. Not sent for a small fix (`references/test-issues.md` rule 9): it goes from 已派发 to 已修复待回测. Trigger: that thread's turn ends with `G-… 已修复待审` (the app notes it to the control thread, since the control thread started it). Look at its diff first, then send right away.
-   - 已修复待回测: only once the fix is merged into `test`. Give commit, branch, and which environment to retest.
+   - 已修复待回测: only once the fix is merged into `test`, its pipeline succeeded and the deployed check passed (`references/test-issues.md` rule 10). Give commit, branch, and which environment to retest.
    - 非本需求: why, and which demand it might belong to if known.
    - 关闭: every `testIssues` entry with this gate id is `测试通过` or `不修` (from 2026-12-07). List each id with its result, and the reason for 不修. The gate closes the item; the gate does not push a notification for it.
 

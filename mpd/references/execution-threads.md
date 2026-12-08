@@ -85,7 +85,7 @@ UI 设计分支（分支、头提交、改了哪些文件；设计已做 / 我�
 
 ### UI design branch (设计分支)
 
-User decision 2026-12-08, DEMO-229: 「直接以UI提供的分支开发，合并到我们的feature分支里来。明白意思？」, then 「对的，UI类的就是这样搞。通知给mpd改规则吧」. It replaces rewriting the design on the feature branch with the design branch kept as a reference only (DEMO-229's D1, changed to D8). In DEMO-229 the UI had committed f0e1001 on `design/2026-12-07/<person>_DEMO-229` (Hero.vue, pluginIntro.ts, home.json) with a handoff note and a preview address.
+User decision 2026-12-08, DEMO-229: 「直接以UI提供的分支开发，合并到我们的feature分支里来。明白意思？」, then 「对的，UI类的就是这样搞。通知给mpd改规则吧」. It replaces rewriting the design on the feature branch with the design branch kept as a reference only (DEMO-229's D1, changed to D8). In DEMO-229 the UI had committed f0e1003 on `design/2026-12-07/<person>_DEMO-229` (Hero.vue, pluginIntro.ts, home.json) with a handoff note and a preview address.
 
 - **Find it at DESIGN.** The execution thread looks for the UI's branch for this Jira (`git ls-remote --heads origin 'design/*'`, matched by the Jira key; names look like `design/<date>/<person>_<Jira>`) and any handoff note the UI attached. The DESIGN report names the branch, its head commit and the files it changes (`git diff --stat origin/master...origin/<design branch>`).
 - **Merge it, do not rewrite it.** Merge the design branch into the feature branch with a plain merge, `git merge --no-ff origin/<design branch>` (no cherry-pick, squash or rebase), message 「【Chore】合入 UI 设计分支 <branch>」. Then build on top of it: the requirement items the design did not cover, corrections where it differs from Jira, tests. Sample content in it is still not a deliverable: replace it with what Jira names (the prompt rule above).
