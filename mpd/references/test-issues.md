@@ -20,7 +20,7 @@ Every `testIssues` entry carries, besides `id` (stable, never reused; gate items
   | --- | --- | --- |
   | `待你定` | A suggestion, a scope change or 「is this even a bug?」, waiting for the user (or product through the user) | recorded; it also has a `needsYou` item |
   | `已派发` | An execution thread is fixing it, or it is queued for one | dispatched or queued |
-  | `待你审` | Fixed in the execution thread; waits for the user's review and merge go-ahead | the thread reports the fix (`G-… 已修复待审` or its own report) and the control thread has looked at the diff |
+  | `待你审` | Fixed in the execution thread; waits for the user's review and merge go-ahead | the thread reports the fix (`G-… 已修复待审` or its own report) and the control thread has looked at the diff. A small fix skips this step (rule 9) |
   | `已进 test` | Every commit in `commits` is in `origin/test` | after the merge, checked with `git fetch` then `git merge-base --is-ancestor <sha> origin/test` in that repo |
   | `已构建` | The `test` pipeline that contains the fix succeeded: it is deployed on the test environment | `Test Build Reminder` reports success |
   | `已通知测试` | The tester knows what to retest, where, and from which commit | the user says it was sent (the console's 「已发」 button), or the platform's own retest started (below) |
@@ -31,6 +31,7 @@ Every `testIssues` entry carries, besides `id` (stable, never reused; gate items
 - `owner`: who fixes it. `前端` when the fix is ours (in a repo of `projects[]`). Otherwise the other side and the person: `服务端（张三）`, `产品（…）`. Both sides: `前端 + 服务端（…）`. A missing `owner` reads as `前端` (older entries). Set it when the issue is recorded, and change it when the fix moves to another side. Rule 8 says how someone else's issue moves.
 - `progressAt`: when `progress` last changed, `YYYY-MM-DD HH:MM`. Use the same time as `brief.updatedAt` in that commit (`Brief (简报)` rule 5: from git, never the system clock).
 - `notified`: who was told, how and when (「12-07 王五，钉钉」), set together with `已通知测试`.
+- `fastTrack`: set when a small fix went to `test` without the user's review (rule 9): `{"at", "head", "files", "lines", "checks", "scope", "review"}`, plus `revertedAt` if the user had it reverted.
 
 ## Rules
 
@@ -55,6 +56,28 @@ Every `testIssues` entry carries, besides `id` (stable, never reused; gate items
    - Waiting on them is not the user's item. Add a `needsYou` item only when the user has to chase them or decide something.
    - At `已派发` it waits only on someone else, so it does not hold a rework in `开发中` (rule 6).
    - If frontend code turns out to be needed too, change `owner` to `前端 + …`, and our part follows the usual ladder.
+9. **Small fixes go to `test` on their own (小修复自动进 test).** User decision 2026-12-08 (「改，小修复自动进 test」). Asked whether the gate could 自动下发, the answer was that dispatching already was automatic (since 2026-11-16). What still waited on the user was every fix's review and merge go-ahead, then the Jira write-back and telling the tester, even for a one-line fix. Examples: DEMO-218's 「决定隐藏退款金额列（f0e1d2001）合不合 develop、test」 sat in 等你处理. The gate log held three items; most bugs reached the control threads directly.
+   - **Which issues.** All of these:
+     - a bug, not a suggestion, and never `待你定`;
+     - `owner` 前端;
+     - fixed by one execution thread in one frontend repo (server repos always take the normal way);
+     - on a branch that has already been merged into `test`, so this is a fix, not the first merge;
+     - not reopened (rule 2) after an earlier small-fix merge. Once a small fix comes back, that issue goes the normal way.
+   - **Which changes.** The control thread checks all of these on the diff from the scope check's `base` to `head`:
+     1. `scripts/scope-check.sh` exits `0`: no shared code, planned or not.
+     2. At most 5 files and 80 changed lines (added plus removed, from the scope check's `FILE` lines), not counting test files (`*.test.*`, `*.spec.*`, `__tests__/`).
+     3. No dependency, build, environment, CI, route-registration or permission-configuration file. For example `package.json`, a lockfile, `.env*`, `*.config.*`, `.gitlab-ci.yml`, or a router or menu-permission file.
+     4. No change to an API request or response (endpoint, parameter, field), and nothing beyond the reported bug: no 顺手 changes to copy, layout or behaviour.
+     5. `scripts/premerge-checks.sh` gives `RESULT pass … dirty=no` at that `head`. `/code-review high` and the TSOps checklist leave nothing open: every finding fixed and the checks run again. A finding kept as 不改 means the normal way.
+     6. The execution thread reproduced the bug before the fix and checked it after, and its report gives the steps and the result. The control thread read the diff and it fixes exactly the reported problem.
+     When any item fails or cannot be checked, take the normal way (`待你审` and a `needsYou` item), and say in it which item failed.
+   - **Then.**
+     1. Record `fastTrack` on the entry (Fields above) in a ledger commit.
+     2. Send the execution thread one message, first line 「【小修复自动进 test】<ids>」. Quote the user's decision above, name the `head`, and say: merge into `develop` and `test` only, through the merge subagent (`Context Budget` → 收尾交子代理); stop and report on a red preflight or pre-push check, a conflict or a dirty tree. That message is the user's authorization for this merge. It never covers `pre`, `master` or any other branch.
+     3. When the merge is reported, check it as usual (`RESULT` line, `git merge-base --is-ancestor`) and set `已进 test`. If the merge stopped, the issue goes the normal way: `待你审` with a `needsYou` item saying why.
+     4. Send one `PushNotification`: 「【<Jira>】小修复已自动进 test：<ids>（<repo>@<短 sha>），要撤回在总控说」. Mention it in `brief.now`. No `needsYou` item.
+     5. `Test Build Reminder` as usual. At `已构建`, for each small fix with a Jira bug: comment on the bug and move it to 已解决, without asking (the decision above covers these two Jira changes only). The comment says what was fixed, the commit, the environment (test) and how to retest. Then set `已通知测试` with `notified` 「Jira 评论 + 已解决（<日期>）」. A fix without a Jira bug gets rule 3's 「告诉<测试>…」 item as usual. Gate receipts follow rule 5; there is no 已修复待审 for a small fix.
+   - **Undo.** When the user says 撤回 for an id: dispatch the revert to the execution thread (revert its merges on `develop` and `test` with the usual merge flow). Comment on the Jira bug and move it back to 进行中. Set `progress` to `待你审` and add `revertedAt` to `fastTrack`. From then on that issue goes the normal way.
 
 ## Readers
 
@@ -62,4 +85,5 @@ Every `testIssues` entry carries, besides `id` (stable, never reused; gate items
 - On the demand page, each issue shows its steps and its commits. For each commit it shows what the local git says: whether it is in `origin/test`, and whether the last successful `test` pipeline contains it (with `glab`, like the console's test-build panel). Click a commit to open its diff.
 - The console flags a `progress` that is behind git (the commits are already deployed) or ahead of it (`已进 test` but a commit is not in the local `origin/test`, which can also mean the local copy has not been fetched).
 - The sweep reports the same gaps in its `Brief check` (`references/sidebar-stages.md`).
+- The console marks an issue with `fastTrack` (and no `revertedAt`) 自动进 test, on the demand page and in the gate panel, with the checks in its tooltip.
 - The console's gate panel shows, for each gate item, the ids, `progress` and `commits` of the entries with its `gateId`. The card's status follows that `progress` when the gate log is behind (the gate only hears of 已派发, 已修复待审, 已修复待回测 and 关闭). An item whose entries are all `测试通过` / `不修` moves to the panel's 已结束 list even before the 关闭 receipt arrives. An item whose entries are all someone else's reads 等<side> (等服务端) while they are `已派发`, and 「<owner>修，提交不记在我们台账」 instead of 「台账里还没记修复提交」.

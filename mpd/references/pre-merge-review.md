@@ -15,7 +15,7 @@ When and how:
 - Run `/code-review high` (Claude Code's own review). Use `xhigh` for a large or risky diff. Use `max` or `ultra` only when the user asks for it.
 - Then make one more pass over the TSOps checklist below, item by item, on the same diff. `/code-review` has no slot for a custom checklist, so this pass is what aims it at TSOps's kinds of findings.
 - Any commit after the checks (a fix from the review, the checklist or the user) means running the checks again. The `RESULT` line shown to the user and recorded must name the commit being merged (`head=`).
-- Show the findings to the user with the diff and the `RESULT` line verbatim. Fix them, or record 不改 with the reason, before merging. A failed check blocks the merge. Merging past it is only ever the user's own explicit decision in that thread, recorded in the ledger with the reason (for example a flaky test, with the runs that show it), never the execution thread's or the control thread's. Server repos also run `onboard selfcheck` (`Server Execution Thread`).
+- Show the findings to the user with the diff and the `RESULT` line verbatim. Fix them, or record 不改 with the reason, before merging. A small test-issue fix (`references/test-issues.md` rule 9) is the exception: the control thread reads the diff and the `RESULT` lines instead of the user, and only when nothing is left open; any 不改 sends it the normal way. A failed check blocks the merge. Merging past it is only ever the user's own explicit decision in that thread, recorded in the ledger with the reason (for example a flaky test, with the runs that show it), never the execution thread's or the control thread's. Server repos also run `onboard selfcheck` (`Server Execution Thread`).
 
 Check commands (检查命令):
 

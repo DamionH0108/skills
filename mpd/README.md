@@ -14,6 +14,7 @@
 | 门卡（[bug-gate](../bug-gate/)） | 收测试提的问题，转给对应需求的总控 |
 | 上线台（[release-desk](../release-desk/)） | 所有待上线需求共用，排上线顺序、预演合并冲突、写回滚 |
 | 每日巡检 | 阶段分区、完成标记、发版平台登记、提测说明、Jira 状态，规则在 [references/sidebar-stages.md](references/sidebar-stages.md) |
+| 每周复盘 | 从会话记录里找你纠正 AI 的地方，对照规则提改动建议，你采纳了才改，规则在 [references/retro.md](references/retro.md) |
 
 ## 安装
 

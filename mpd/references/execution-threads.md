@@ -58,7 +58,7 @@ DESIGN 回报要附「需求对照表」（逐条引用 Jira 原文，见 <mpd>/
 Jira：状态一律由总控用 jira-sync（/jira-sync-start、/jira-sync-test）来改，主单只随它联动，谁都不手动改主单。本端子单的流转、主单提测评论、钉钉/测试通知都由总控负责；除非总控明确授权，你不要动任何 Jira 状态，授权也只限对本端子单跑 jira-sync。
 合进 develop / test 前先做合并前预审：先用 <mpd>/scripts/premerge-checks.sh 跑本仓库登记的检查命令（工作区要干净，只认退出码，RESULT 原文贴给用户；不能用「测过了」代替），再跑 /code-review high，再按 <mpd>/references/pre-merge-review.md 里的「TSOps 审核常见问题」清单逐条过一遍，问题连同 diff 给用户看，改完或写明不改的原因再合并；之后改过代码就重跑检查（规则全文见 <mpd>/references/pre-merge-review.md）。
 改公用代码（总控给的公用代码清单里的文件）前先停下，写明原因和有哪些地方在用，经总控问过用户再改；合进 test 前跑 <mpd>/scripts/scope-check.sh，退出码 4 就停下不合并，把这几个文件的改动给用户看（见 <mpd>/references/pre-merge-review.md 的 Scope check）。
-代码提交/推送默认需要用户审查后再执行；除非用户在本执行线程明确授权，不要自动 push。
+代码提交/推送默认需要用户审查后再执行；除非用户在本执行线程明确授权，不要自动 push。例外：测试问题修好后，回报里附上检查和改动范围检查的 RESULT 行、/code-review 结论、修前复现和修后验证的步骤；总控按 <mpd>/references/test-issues.md 第 9 条核对后发来「【小修复自动进 test】」的，视同用户已授权，只合 develop、test（用户 2026-12-08 定的）。
 改到老功能（修改、搬家、抽公共模块、替换实现）时，按 <mpd>/references/changing-existing-code.md（改老功能）做：开工前写老代码现状清单，先补测试锁住老行为并留基线，逐条定保持、有意改还是不管；先原样搬，再单独提交改行为；照搬原型或别处的代码，先和老代码比对；提交说明写「行为不变」必须附依据，没核对就写「未核对」。
 <Peer Communication 的线程地址簿与规则片段>
 ...

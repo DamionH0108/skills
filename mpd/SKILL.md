@@ -49,6 +49,7 @@ Read the file before the step, every time the step starts in a context that has 
 | record a problem or suggestion from testing (gate, Jira bug, platform defect, pasted by the user), or move one along | `references/test-issues.md`: `Test Issue Progress (测试问题交付进度)` |
 | write `releaseChecklist`, or see a demand reach `待上线` | `references/release-desk.md` |
 | create a control thread, move a stage, archive a session, or run 巡检 | `references/sidebar-stages.md` |
+| run a retro round (自动复盘), or act on the user's answer to a retro report | `references/retro.md`, and `scripts/retro-collect.py` |
 
 Execution prompts point execution threads at these files by path (`<mpd>/references/…`), so an execution thread reads the one file it needs instead of loading this skill. `<mpd>` in prompt templates means this skill's folder, the one holding this SKILL.md: `${CLAUDE_SKILL_DIR}` (Claude Code fills in the path; other clients: the folder this file was loaded from). It is `~/.claude/skills/mpd` for a symlink install and a cache folder for a plugin install, so write the absolute path in place of `<mpd>` before you send a prompt or message: the other thread may not have this skill loaded. A plugin update moves the folder; if a thread says a path is gone, send it the new one. Slash commands in these files (`/mpd`, `/bug-gate`, `/release-desk`) are the symlink-install names; a plugin install (its folder is under `plugins/cache/`) names them `/mpd:mpd`, `/mpd:bug-gate`, `/mpd:release-desk`, so write the lines you give the user to paste (`/mpd <Jira> 接班`, a new demand's `/mpd <Jira link> …`, `/release-desk`) the way this install names them.
 
@@ -88,7 +89,7 @@ Hard boundary:
 - The control thread must not commit or push project/repo code changes unless the user explicitly asks the control thread to do so for that specific repo and turn.
 - When code work is needed, delegate it to the corresponding execution thread or ask that execution thread to continue.
 - If the control thread makes an emergency local edit to inspect or unblock something, stop at a local diff and report it as "待审代码"; do not commit, push, merge, or clean it up automatically.
-- Default review gate: execution-thread code should be available for the user to inspect before push. Do not assume "sync", "补一下", "调整一下", or similar wording authorizes pushing from the control thread.
+- Default review gate: execution-thread code should be available for the user to inspect before push. Do not assume "sync", "补一下", "调整一下", or similar wording authorizes pushing from the control thread. The one standing exception: a small test-issue fix that passes every check in `references/test-issues.md` rule 9 goes into `develop` and `test` without the user's review (user decision 2026-12-08).
 - When the user asks to push, confirm the target repo/thread context. If the request is made in the control thread, prefer sending a push instruction to the relevant execution thread instead of pushing from the control thread.
 
 Maintain:
@@ -100,7 +101,7 @@ Maintain:
 - Execution status: branch, commit, PR/MR, validation, owner agent, risks
 - Jira coordination: owner of `/jira-sync-start` / `/jira-sync-test`, main-ticket comments (test submission) and test notifications; the main ticket's status changes only by jira-sync's linkage, never by hand
 - Testing handoff: impact scope, regression points, data needs, environment notes
-- Test issues: `testIssues`, each with a fixed `progress` (待你定 → 已派发 → 待你审 → 已进 test → 已构建 → 已通知测试 → 测试通过, or 不修) and its fix `commits`, so the user can see when a fix has reached the tester (`references/test-issues.md`)
+- Test issues: `testIssues`, each with a fixed `progress` (待你定 → 已派发 → 待你审 → 已进 test → 已构建 → 已通知测试 → 测试通过, or 不修; a small fix skips 待你审 and goes to `test` on its own, rule 9) and its fix `commits`, so the user can see when a fix has reached the tester (`references/test-issues.md`)
 - Release checklist: the structured `releaseChecklist` (shape in `Release Desk (上线台)`); the release order across demands comes from the release desk
 - Brief for the user: `brief` and `needsYou` in the ledger, updated in the same commit as the ledger change they summarize (`Brief (简报)`)
 - Local dev-services registry (the user's menu-bar tool reads only these two tab-separated files, never Claude's own data). The control thread is the only one that writes them; execution threads do not:
