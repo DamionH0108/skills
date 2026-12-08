@@ -66,7 +66,7 @@ nav{width:272px;flex:none;background:var(--sidebar);border-right:1px solid var(-
 
 /* 正文 */
 main{flex:1;min-width:0}
-.page{max-width:920px;margin:0 auto;padding:36px 40px 72px}
+.page{max-width:920px;margin:0;padding:36px 48px 72px}
 .chead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 h1{font-size:24px;line-height:1.4;margin:0;font-weight:650;letter-spacing:.01em}
 .cno{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:32px;padding:0 8px;border-radius:8px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
@@ -179,6 +179,10 @@ textarea.out{min-height:240px;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,
 .sgroup ul{list-style:none;margin:0;padding:0}
 .sgroup li{padding:9px 14px;border-top:1px solid var(--line-2)}
 .sgroup li .note-text{color:var(--text-2);font-size:14px;margin-top:2px}
+.sfold>summary{cursor:pointer;list-style:none}
+.sfold>summary::-webkit-details-marker{display:none}
+.sfold>summary::after{content:'展开';margin-left:auto;color:var(--muted);font-weight:500;font-size:13px}
+.sfold[open]>summary::after{content:'收起'}
 
 /* 底部翻页 */
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:32px;padding-top:20px;border-top:1px solid var(--line)}
@@ -1210,7 +1214,7 @@ function nav() {
     for (let i = from; i <= to; i++) {
       const p = PAGES[i], r = rv(i), done = state.done.includes(i);
       const b = el('button', { className: 'item r' + p.risk, title: p.title + (['高', '中', '低'].includes(p.risk) ? `（风险${p.risk}）` : ''), onclick: () => go(i) },
-        el('span', { className: 'n' + (done ? ' ok' : ''), textContent: i === 0 || p.summary ? '' : done ? '✓' : i }),
+        el('span', { className: 'n' + (done ? ' ok' : ''), textContent: i === 0 || p.summary ? '' : i, title: done ? '已看懂' : '' }),
         el('span', { className: 't', textContent: p.title }),
         reviewable(p) && r.v ? el('span', { className: 'verdict v' + r.v, textContent: ICON[r.v], title: `审查结论：${r.v}` }) : null);
       b.setAttribute('aria-current', i === state.cur);
@@ -1588,14 +1592,16 @@ function summary() {
   const empty = rows.filter(([, i]) => !rv(i).v).length;
   const out = el('textarea', { className: 'out', readOnly: true, value: summaryText() });
   const tip = el('span', { className: 'hint' });
-  const groups = ['要改', '有疑问', '通过', '未填写'].map(g => {
+  // 要你看的（要改、有疑问、未填写）排前面；「通过」默认收起，点开再看
+  const groups = ['要改', '有疑问', '未填写', '通过'].map(g => {
     const list = rows.filter(([, i]) => (rv(i).v || '未填写') === g);
     if (!list.length) return null;
-    return el('div', { className: 'sgroup' },
-      el('div', { className: 'sgroup-head' }, pill(g), el('span', { className: 'count', textContent: `${list.length} 章` })),
-      el('ul', {}, ...list.map(([p, i]) => el('li', {},
-        el('a', { href: '#', textContent: `${i}. ${p.title}`, onclick: e => { e.preventDefault(); go(i) } }),
-        rv(i).note.trim() ? el('div', { className: 'note-text', textContent: rv(i).note }) : null))));
+    const fold = g === '通过';
+    const head = el(fold ? 'summary' : 'div', { className: 'sgroup-head' }, pill(g), el('span', { className: 'count', textContent: `${list.length} 章` }));
+    const ul = el('ul', {}, ...list.map(([p, i]) => el('li', {},
+      el('a', { href: '#', textContent: `${i}. ${p.title}`, onclick: e => { e.preventDefault(); go(i) } }),
+      rv(i).note.trim() ? el('div', { className: 'note-text', textContent: rv(i).note }) : null)));
+    return el(fold ? 'details' : 'div', { className: 'sgroup' + (fold ? ' sfold' : '') }, head, ul);
   });
   return [el('h1', { textContent: '审查结论汇总' }),
     callout('统计', `通过 ${count('通过')} 章，有疑问 ${count('有疑问')} 章，要改 ${count('要改')} 章，未填写 ${empty} 章。`, 'what'),
@@ -1605,7 +1611,7 @@ function summary() {
       el('button', { className: 'btn primary', textContent: '复制汇总', onclick: async () => {
         try { await navigator.clipboard.writeText(out.value); tip.textContent = '已复制' }
         catch (e) { out.select(); tip.textContent = '复制失败，已选中文字，请按 Cmd+C' } } }), tip),
-    el('p', { className: 'hint', textContent: '结论只存在这个浏览器里，换浏览器或清理数据会丢。' })];
+    el('p', { className: 'hint', textContent: window.__MPD_MARKS__ ? '结论存进了控制台的标记文件，换浏览器也不会丢。' : '结论只存在这个浏览器里，换浏览器或清理数据会丢。' })];
 }
 
 function render() {

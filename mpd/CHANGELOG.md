@@ -4,6 +4,12 @@ Newest first, one bullet per rule change. `SKILL.md` keeps only the last-updated
 
 ## 2026-12-08
 
+- Code tour template UI (`templates/code-tour.html`, still `code-tour@1`; `DATA` fields and storage keys unchanged):
+  - 审查结论汇总 lists 要改, 有疑问 and 未填写 first. 通过 comes last, folded (展开 / 收起).
+  - The sidebar always shows the chapter number and turns it green once read. The ✓ that replaced the number is gone; the verdict icon on the right already shows 通过.
+  - The page sits left, next to the sidebar, instead of centred in the remaining width.
+  - The storage hint says the verdicts are in the console's marks file when the tour is opened from the review hub (`window.__MPD_MARKS__`), and keeps the browser-only warning otherwise.
+  - Why: the user asked 「这一部分的UI需要调整吗」 about DEMO-203's summary (17 通过 listed in full above the one 有疑问), then 「继续优化下UI吧」. Existing tours are copies and keep the old layout until patched.
 - Test issues fixed by someone else (别人修的测试问题): new field `owner` and rule 8 in `references/test-issues.md` (rule 7 backfills `owner` too).
   - `owner` is `前端`, or the side and person (`服务端（张三）`), or `前端 + 服务端（…）`. A missing `owner` reads as `前端`.
   - When it is not ours, `commits` stays empty and their MR or branch goes in `status`. `progress` uses the same ladder without `待你审`, moved on their word or on Jira/MR evidence (no git check on their repo).
