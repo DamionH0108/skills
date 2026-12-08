@@ -6,9 +6,9 @@
 
 | 线程 | 做什么 |
 | --- | --- |
-| 总控 | 记台账、找用户拍板、派活、核实回报、处理 Jira 和通知 |
+| 总控 | 记台账、找用户拍板、派活、核实回报、处理 Jira 和通知；合并、流水线、Jira 状态自己查，不让你做完再回报 |
 | 执行线程 | 一个仓库一个；前端从 `fe-workflow` 开始，服务端先出接口契约；合进 develop / test 前先跑合并前检查（[scripts/premerge-checks.sh](scripts/premerge-checks.sh)，只认退出码）和改动范围检查（[scripts/scope-check.sh](scripts/scope-check.sh)），再做代码审查 |
-| 自测线程 | 只测不改，默认在你已登录的 Chrome 里测，每条用例留关键截图；别的浏览器内核和设备模拟才用 Playwright |
+| 自测线程 | 只测不改，默认在你已登录的 Chrome 里测，每条用例留关键截图；别的浏览器内核和设备模拟才用 Playwright；报告用固定模板（`templates/self-test-report.html`）每轮整页生成 |
 | 交叉审查 | 只读子代理，联调前和提测前对比前后端已推送的代码 |
 | 独立读者 | 不写代码、不参与自测的子代理，从固定提交写需求主线、标风险、列没覆盖的组合 |
 | 门卡（[bug-gate](../bug-gate/)） | 收测试提的问题，转给对应需求的总控 |
