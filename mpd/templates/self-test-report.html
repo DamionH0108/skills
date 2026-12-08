@@ -1,0 +1,616 @@
+<!doctype html>
+<!-- MPD 自测报告模板 self-test-report@1（2026-12-08 固定）。
+     用法：整份复制，只改 DATA；样式和脚本不要动。字段说明见 mpd/references/self-test-report-data.md。 -->
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自测报告</title>
+<meta name="mpd-template" content="self-test-report@1">
+<style>
+:root{
+  --bg:#ffffff;--surface:#f7f8fa;--sidebar:#f5f6f8;--raised:#ffffff;
+  --text:#111827;--text-2:#374151;--muted:#6b7280;--line:#e5e7eb;--line-2:#eef0f3;--zebra:#fafbfc;
+  --accent:#2563eb;--accent-soft:#eaf1ff;--on-accent:#ffffff;
+  --code-bg:#fcfcfd;--flash:#fff4d6;
+  --green:#15803d;--green-bg:#e6f4ea;--amber:#b45309;--amber-bg:#fdf1dc;--red:#c62828;--red-bg:#fdeaea;
+  --blue:#1d4ed8;--blue-bg:#e6eeff;--gray:#4b5563;--gray-bg:#eceef1;
+  --info-bar:#94a3b8;--info-bg:#f6f7f9;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.04);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1216;--surface:#161a20;--sidebar:#12161b;--raised:#171b21;
+  --text:#e8eaed;--text-2:#c4c9d0;--muted:#8d95a0;--line:#2a3039;--line-2:#20252c;--zebra:#14181d;
+  --accent:#6ea8fe;--accent-soft:#16243b;--on-accent:#0b1220;
+  --code-bg:#0c0f13;--flash:#2a2311;
+  --green:#56d364;--green-bg:#12291b;--amber:#e3b341;--amber-bg:#2d2512;--red:#ff7b72;--red-bg:#331a1b;
+  --blue:#79b8ff;--blue-bg:#13233b;--gray:#a7afb9;--gray-bg:#232931;
+  --info-bar:#5b6573;--info-bg:#161a20;
+  --shadow:none;
+}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;display:flex;min-height:100vh;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* 侧栏：和代码导读同一套 */
+nav{width:248px;flex:none;background:var(--sidebar);border-right:1px solid var(--line);position:sticky;top:0;height:100vh;overflow:auto;padding:20px 12px 24px}
+.brand{font-weight:600;font-size:15px;padding:0 10px 2px}
+.brand-sub{font-size:12.5px;color:var(--muted);padding:0 10px 12px;line-height:1.5}
+.progress{padding:0 10px 14px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.progress-row{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--muted)}
+.progress-row b{color:var(--text);font-weight:600;font-size:13px}
+.track{height:6px;border-radius:999px;background:var(--line);margin-top:6px;overflow:hidden}
+.fill{height:100%;border-radius:999px;background:var(--accent);transition:width .2s}
+.navgroup{font-size:12px;color:var(--muted);letter-spacing:.02em;padding:14px 10px 4px}
+.item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:5px 10px;margin:1px 0;cursor:pointer;font-size:13.5px;line-height:1.45;color:var(--text-2)}
+.item:hover{background:var(--line-2)}
+.item.sub{padding-left:22px;font-size:13px}
+.item .n{margin-left:auto;font-size:12px;color:var(--muted)}
+.item .n.must{color:var(--accent);font-weight:600}
+.credit{margin:16px 10px 0;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+
+/* 正文 */
+main{flex:1;min-width:0}
+.page{max-width:1240px;padding:32px 44px 80px}
+h1{font-size:24px;line-height:1.4;margin:0;font-weight:650;letter-spacing:.01em}
+h2{font-size:17px;margin:0;font-weight:650}
+h3{font-size:14.5px;margin:22px 0 8px;font-weight:650;display:flex;align-items:center;gap:8px}
+h3 .cnt{font-size:12.5px;font-weight:500;color:var(--muted)}
+.sub{color:var(--muted);font-size:13.5px;margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 14px}
+.rounds{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.round-chip{display:inline-flex;gap:6px;align-items:baseline;border:1px solid var(--line);border-radius:8px;padding:3px 10px;font-size:12.5px;color:var(--text-2);background:var(--raised)}
+.round-chip b{color:var(--text)}
+section{margin-top:34px;scroll-margin-top:64px}
+.sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
+.sec-head .cnt{font-size:13px;color:var(--muted)}
+.empty{color:var(--muted);font-size:14px;margin:4px 0}
+.callout{border-left:4px solid var(--info-bar);background:var(--info-bg);border-radius:0 8px 8px 0;padding:10px 16px 12px;margin:0 0 14px;white-space:pre-wrap}
+.callout.warn{border-left-color:var(--amber);background:var(--amber-bg)}
+
+/* 顶部工具条：筛选、必审计数、复制摘要 */
+.bar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 44px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--raised)}
+.seg button{border:0;background:none;padding:4px 12px;font-size:13px;cursor:pointer;color:var(--text-2);white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.bar .count{font-size:13px;color:var(--muted)}
+.bar .count b{color:var(--text)}
+.bar .hint{font-size:12.5px;color:var(--muted)}
+.btn{border:1px solid var(--line);background:var(--raised);border-radius:8px;padding:4px 12px;font-size:13px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{opacity:.92;color:var(--on-accent)}
+
+/* 标签 */
+.pill{display:inline-flex;align-items:center;justify-content:center;flex:none;height:22px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;line-height:1;white-space:nowrap;background:var(--gray-bg);color:var(--gray)}
+.pill.green{background:var(--green-bg);color:var(--green)}
+.pill.amber{background:var(--amber-bg);color:var(--amber)}
+.pill.red{background:var(--red-bg);color:var(--red)}
+.pill.blue{background:var(--blue-bg);color:var(--blue)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gray);margin-right:4px;vertical-align:1px}
+.dot.green{background:var(--green)}.dot.amber{background:var(--amber)}.dot.red{background:var(--red)}.dot.blue{background:var(--blue)}
+code,.mono{font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+.caselink{display:inline-flex;align-items:center;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin:2px 4px 2px 0;background:var(--raised);white-space:nowrap}
+.caselink:hover{border-color:var(--accent);text-decoration:none}
+.tourlink{font-size:12.5px;white-space:nowrap}
+
+/* 表格 */
+.tablewrap{border:1px solid var(--line);border-radius:10px;overflow:auto;background:var(--raised)}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:10px 14px;vertical-align:top;border-top:1px solid var(--line-2);font-size:14px}
+thead th{border-top:0;background:var(--surface);color:var(--muted);font-weight:600;font-size:13px;white-space:nowrap}
+td.c,th.c{text-align:center;white-space:nowrap}
+.txt{white-space:pre-wrap;overflow-wrap:anywhere}
+.small{font-size:12.5px;color:var(--muted)}
+.quote{border-left:3px solid var(--line);padding-left:10px;color:var(--text-2);white-space:pre-wrap}
+
+/* 结论卡片 */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:12px;background:var(--raised);padding:14px 16px;box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:center;gap:8px;font-weight:650;margin-bottom:6px}
+.card-head .t{flex:1;min-width:0}
+.card p{margin:0;white-space:pre-wrap}
+.card ul{margin:8px 0 0;padding-left:18px}
+.card li{margin:4px 0}
+.card .muted{color:var(--muted);font-size:13.5px;margin-top:8px}
+.thumb{display:block;margin-top:6px;max-width:100%}
+.thumb img{max-width:100%;max-height:160px;border:1px solid var(--line);border-radius:6px;display:block}
+
+/* 用例 */
+table.cases col.c-id{width:118px}
+table.cases col.c-exp{width:26%}
+table.cases col.c-ver{width:96px}
+table.cases col.c-rv{width:236px}
+tr.case.hidden,tr.evrow.hidden{display:none}
+td.cid .id{font:600 13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+td.cid .src{font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.5}
+.rowlinks{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:6px}
+.evbtn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:0 8px;font-size:12.5px;line-height:22px;cursor:pointer;color:var(--text-2);white-space:nowrap}
+.evbtn:hover{border-color:var(--accent);color:var(--accent)}
+.evbtn.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.round{font-size:12px;color:var(--muted);margin-top:4px}
+tr.evrow>td{background:var(--surface);padding:14px 18px 16px}
+.ev-grid{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.ev-grid figure{margin:0;max-width:420px}
+.ev-grid img,.ev-grid video{max-width:420px;max-height:300px;border:1px solid var(--line);border-radius:8px;display:block;background:var(--raised)}
+.ev-grid figcaption{font-size:12.5px;color:var(--muted);margin-top:4px}
+.missing-img{display:inline-block;padding:8px 10px;border:1px dashed var(--line);border-radius:8px;font-size:12.5px;color:var(--muted);max-width:420px;overflow-wrap:anywhere}
+.ev-data{margin-top:10px;border-left:3px solid var(--accent);background:var(--raised);border-radius:0 8px 8px 0;padding:8px 12px;white-space:pre-wrap}
+.ev-data b{display:block;font-size:12.5px;color:var(--muted);font-weight:600}
+details.fold{margin-top:10px}
+details.fold>summary{cursor:pointer;font-size:13px;color:var(--muted)}
+details.fold pre{margin:6px 0 0;padding:10px 12px;background:var(--code-bg);border:1px solid var(--line);border-radius:8px;font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto}
+.hist{margin:6px 0 0;padding-left:18px}
+.hist li{margin:4px 0}
+
+/* 我的审查：三个按钮一行，备注点开才出现 */
+.rv{min-width:0}
+.opts{display:flex;flex-wrap:nowrap;gap:4px;align-items:center}
+.opt{border:1px solid var(--line);background:var(--raised);border-radius:6px;padding:0 8px;height:26px;font-size:12.5px;cursor:pointer;white-space:nowrap;color:var(--text-2)}
+.opt:hover{border-color:var(--accent)}
+.opt.def{border-style:dashed;border-color:var(--green);color:var(--green);background:transparent}
+.opt.on.green{background:var(--green);border-color:var(--green);color:#fff}
+.opt.on.amber{background:var(--amber);border-color:var(--amber);color:#fff}
+.opt.on.red{background:var(--red);border-color:var(--red);color:#fff}
+.notebtn{border:0;background:none;padding:0 4px;font-size:12.5px;color:var(--muted);cursor:pointer;white-space:nowrap}
+.notebtn:hover{color:var(--accent)}
+textarea.rvnote{display:block;width:100%;min-height:56px;margin-top:6px;font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:var(--text);background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:6px 8px;resize:vertical}
+textarea.rvnote:focus{outline:2px solid var(--accent);outline-offset:-1px}
+
+/* 本轮修复 */
+.fix{border:1px solid var(--line);border-radius:12px;background:var(--raised);margin-bottom:12px;box-shadow:var(--shadow);scroll-margin-top:64px}
+.fix-line{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;padding:12px 16px;cursor:pointer}
+.fix-line .t{flex:1;min-width:0;font-weight:600}
+.fix-line .mark{font-size:12.5px;color:var(--muted)}
+.fix-body{padding:0 16px 16px}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
+.ba .side{border:1px solid var(--line-2);border-radius:10px;padding:10px 12px;background:var(--surface);min-width:0}
+.ba .side b{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.ba img,.ba video{max-width:100%;max-height:320px;border:1px solid var(--line);border-radius:8px;display:block}
+.fix-row{margin-top:12px}
+.fix-row>b{display:block;font-size:12.5px;color:var(--muted);margin-bottom:2px}
+.scope{font-size:13px;color:var(--muted);margin-top:4px}
+.scope.shared{color:var(--red)}
+.still{margin:0 0 10px;padding:8px 12px;border-radius:8px;background:var(--red-bg);color:var(--red);font-weight:600}
+.fix-body ol{margin:4px 0 0;padding-left:20px}
+
+.flash{animation:flash 1.8s ease-out}
+@keyframes flash{0%,40%{background:var(--flash)}100%{background:transparent}}
+.toast{position:fixed;right:20px;bottom:20px;z-index:50;background:var(--text);color:var(--bg);border-radius:8px;padding:8px 14px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.copybox{margin-top:10px}
+.copybox textarea{width:100%;min-height:160px;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--code-bg);color:var(--text)}
+@media (max-width:900px){nav{display:none}.page{padding:24px 20px 64px}.bar{padding:10px 20px}.ba{grid-template-columns:1fr}}
+</style></head><body>
+<nav id="nav"></nav>
+<main><div class="bar" id="bar"></div><div class="page" id="page"></div></main>
+<script>
+// ======== 只改这里：DATA（字段见 mpd/references/self-test-report-data.md）========
+const DATA = {
+  meta: {
+    key: 'DEMO-123',
+    name: '名单导出改版',
+    env: 'https://admin-test.example.com/list',
+    updated: '2026-12-08 16:20',
+    rounds: [
+      { id: 'R1', date: '2026-12-06', scope: '首轮：导出、筛选、空状态', commit: 'web@f0e1001' },
+      { id: 'R2', date: '2026-12-08', scope: '复测 ST-01 的修复，补测慢请求', commit: 'web@f0e1002' }
+    ]
+  },
+  conclusion: {
+    summary: '导出和筛选都能用；列表还没返回时点导出的问题已修好并复测通过。还有 1 条要你定：导出文件名要不要带时间。',
+    groups: [
+      { feature: '导出', verdict: '成立', text: '按当前筛选条件导出，文件里的条数和列表一致；列表还在加载时点导出会提示「列表还在加载，请稍后再导出」。', problems: [], untested: '' },
+      { feature: '筛选', verdict: '部分成立', text: '三个筛选条件单独用和组合用都对；清空筛选后页码没回到第 1 页。', problems: [{ text: '清空筛选后页码停在第 3 页', case: 'F-02', image: '../DEMO-123-自测-2026-12-08/F-02.png' }], untested: '超过 1 万条的导出没测：测试环境没有这么多数据。' }
+    ]
+  },
+  fixes: [
+    {
+      finding: 'ST-01', case: 'E-02', problem: '列表还没返回时点导出，导出的是空文件',
+      before: { round: 'R1', image: '../DEMO-123-自测-2026-12-06/E-02-before.png', caption: '列表请求拖 12 秒，点导出得到 0 行' },
+      after: { round: 'R2', image: '../DEMO-123-自测-2026-12-08/E-02-after.png', caption: '同样拖 12 秒，按钮提示「列表还在加载，请稍后再导出」' },
+      change: { text: '列表请求没回来前，导出按钮只提示不导出', commit: 'web@f0e1002', tour: '../DEMO-123-导读/web.html#ch4', scope: '改了 2 个文件，没碰公用代码', shared: [] },
+      tryIt: { url: 'https://admin-test.example.com/list', steps: ['打开名单页，网络调成慢速 3G', '列表还在转圈时点「导出」'], record: '【自测】导出名单 A' },
+      stillFailing: false, stillNote: ''
+    }
+  ],
+  acceptance: [
+    { id: 'J1', quote: '导出按当前筛选条件，文件条数与列表一致', source: 'Jira 3.1', cases: ['E-01', 'E-02'], verdict: '' },
+    { id: 'J2', quote: '清空筛选后回到第一页', source: 'Jira 3.4', cases: ['F-02'], verdict: '' }
+  ],
+  findings: [
+    { id: 'ST-02', status: '需求待确认', text: '导出文件名不带时间，同一天导出多次会互相覆盖', case: 'E-01', image: '', source: 'Jira 没写文件名规则' }
+  ],
+  cases: [
+    {
+      id: 'E-01', group: '导出', source: 'Jira 3.1', expect: '按当前筛选导出，条数与列表一致', actual: '筛选「本周新增」后导出 37 行，列表也是 37 条', verdict: '通过', round: 'R1',
+      evidence: [{ type: 'image', src: '../DEMO-123-自测-2026-12-06/E-01.png', caption: '列表 37 条' }, { type: 'data', caption: '导出文件', text: '37 行，列和列表一致' }],
+      detail: 'GET /api/list?tag=week → 200，total=37\nGET /api/export?tag=week → 200，37 行',
+      history: [], tour: [['第 4 章', '../DEMO-123-导读/web.html#ch4']]
+    },
+    {
+      id: 'E-02', group: '导出', source: '提测说明：加载中提示', expect: '列表没返回时点导出，提示「列表还在加载，请稍后再导出」，不导出', actual: '列表请求拖 12 秒，点导出出现提示，没有发导出请求', verdict: '通过', round: 'R2',
+      evidence: [{ type: 'clip', src: '../DEMO-123-自测-2026-12-08/E-02.mp4', caption: '慢请求下点导出' }],
+      detail: ['拦截 /api/list，延迟 12000ms', '点击导出：没有 /api/export 请求'],
+      history: [{ round: 'R1', verdict: '有问题', actual: '导出了 0 行的空文件（ST-01）' }], tour: [['第 4 章', '../DEMO-123-导读/web.html#ch4']]
+    },
+    {
+      id: 'F-01', group: '筛选', source: 'Jira 3.3', expect: '三个筛选条件可以组合', actual: '组合「本周新增 + 已付费」，结果 5 条，和接口返回一致', verdict: '通过', round: 'R1',
+      evidence: [], detail: '', history: [], tour: []
+    },
+    {
+      id: 'F-02', group: '筛选', source: 'Jira 3.4', expect: '清空筛选后回到第 1 页', actual: '在第 3 页清空筛选，页码还是 3', verdict: '有问题', round: 'R2',
+      evidence: [{ type: 'image', src: '../DEMO-123-自测-2026-12-08/F-02.png', caption: '清空后仍在第 3 页' }], detail: '', history: [], tour: []
+    },
+    {
+      id: 'F-03', group: '筛选', source: 'Jira 3.5', expect: '筛选条件刷新后保留', actual: '', verdict: '没测', round: 'R2',
+      evidence: [], detail: '', history: [], tour: []
+    }
+  ],
+  untested: [
+    { what: '超过 1 万条的导出', why: '测试环境没有这么多数据，造数据会改到别人的名单', cases: [] },
+    { what: '刷新后保留筛选', why: '这一轮没来得及，下一轮补', cases: ['F-03'] }
+  ],
+  data: [
+    { what: '【自测】导出名单 A', action: '新建', restore: '已删除', check: '列表里查不到，接口返回 404' }
+  ],
+  sections: [
+    { id: 'server', title: '交服务端核对', text: '导出接口的总数和列表接口对不上时，以服务端日志为准。', heads: ['编号', '要核对的', '结果'], rows: [['L01', '/api/export 日志里的筛选参数', '一致']] }
+  ],
+  anchors: { 'row-7': 'F-02' }
+};
+// ======== 以下不要改 ========
+
+const arr = x => (Array.isArray(x) ? x : x === null || x === undefined || x === '' ? [] : [x]);
+const M = DATA.meta || {};
+const CASES = arr(DATA.cases).map(c => Object.assign({}, c, { id: String(c.id) }));
+const CASE = new Map(CASES.map(c => [c.id, c]));
+const ACC = arr(DATA.acceptance).map(a => Object.assign({}, a, { id: String(a.id) }));
+const FIXES = arr(DATA.fixes);
+const FINDS = arr(DATA.findings);
+const ALIAS = DATA.anchors || {};
+const GROUPS = (() => { const g = []; for (const c of CASES) { const name = c.group || '用例'; if (!g.includes(name)) g.push(name) } return g })();
+const TONE = { 通过: 'green', 成立: 'green', 已修: 'green', 看过了: 'green', 有问题: 'red', 不成立: 'red', 还没修好: 'red', 还不对: 'red', 要改: 'red', 部分: 'amber', 部分成立: 'amber', 只记录: 'amber', 有疑问: 'amber', 需求待确认: 'blue', 已修未复测: 'blue', 待定: 'blue', 没测: 'gray', 受阻: 'gray', 记为已知: 'gray' };
+const tone = v => TONE[v] || 'gray';
+const OPTS = ['通过', '有疑问', '要改'];
+const FIX_OPTS = ['看过了', '还不对'];
+
+const el = (tag, props = {}, ...kids) => {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...kids.flat(Infinity).filter(k => k !== null && k !== undefined && k !== false && k !== ''));
+  return n;
+};
+const pill = (t, cls) => el('span', { className: 'pill ' + (cls || tone(t)), textContent: t });
+const caseLink = id => el('a', { className: 'caselink', href: '#' + encodeURIComponent(id), title: CASE.has(id) ? `${id}：${CASE.get(id).verdict || '没测'}` : '报告里没有这条用例' }, CASE.has(id) ? el('span', { className: 'dot ' + tone(CASE.get(id).verdict || '没测') }) : null, id);
+const tourLink = t => { const [label, href] = Array.isArray(t) ? t : [t.label, t.href]; return el('a', { className: 'tourlink', href, title: '在代码导读里看这一章' }, '导读 ' + label) };
+const isImg = s => /\.(png|jpe?g|gif|webp|svg)(\?|#|$)/i.test(s || '');
+const isClip = s => /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(s || '');
+function media(src, caption) {
+  if (!src) return null;
+  if (isClip(src)) return el('video', { src, controls: true, preload: 'metadata', title: caption || '' });
+  if (isImg(src)) {
+    const a = el('a', { href: src, target: '_blank', rel: 'noreferrer', title: '新窗口看原图' });
+    const img = el('img', { src, alt: caption || '', loading: 'lazy' });
+    img.onerror = () => a.replaceWith(el('span', { className: 'missing-img', textContent: `找不到这张图：${src}` }));
+    a.append(img);
+    return a;
+  }
+  return el('a', { href: src, target: '_blank', rel: 'noreferrer', textContent: caption || src.split('/').pop() });
+}
+
+// ---------- 我的审查（存在浏览器存储里；在控制台审查台打开时自动存进 <单号>-审查/marks.json）----------
+const KEY = `mpd-selftest:${M.key || 'demo'}`;
+let marks = {};
+try { marks = JSON.parse(localStorage.getItem(KEY) || '{}') || {} } catch (e) { marks = {} }
+const mk = id => marks[id] || { v: '', note: '' };
+function save() {
+  const clean = {};
+  for (const [k, m] of Object.entries(marks)) if (m && (m.v || (m.note || '').trim())) clean[k] = { v: m.v || '', note: m.note || '' };
+  try { Object.keys(clean).length ? localStorage.setItem(KEY, JSON.stringify(clean)) : localStorage.removeItem(KEY) } catch (e) {}
+}
+const mustCase = c => (c.verdict || '没测') !== '通过';
+const MUST = [...ACC.map(a => 'acc:' + a.id), ...CASES.filter(mustCase).map(c => c.id)];
+const openNote = new Set();
+
+function reviewCtl(id, aiPass, opts = OPTS) {
+  const box = el('div', { className: 'rv' });
+  const draw = () => {
+    const m = mk(id);
+    const btns = opts.map(o => {
+      const def = !m.v && aiPass && o === opts[0];
+      return el('button', {
+        type: 'button', className: 'opt' + (m.v === o ? ' on ' + tone(o) : '') + (def ? ' def' : ''),
+        textContent: def ? '默认通过' : o,
+        title: def ? 'AI 测过算通过，只是显示；你点一下才算你的确认' : m.v === o ? '再点一次取消' : '',
+        onclick: () => { marks[id] = Object.assign({}, mk(id), { v: m.v === o ? '' : o }); save(); draw(); refreshCounts() }
+      });
+    });
+    const hasNote = !!(m.note || '').trim();
+    const note = el('button', { type: 'button', className: 'notebtn', textContent: hasNote ? '备注 ✓' : '备注', title: '写给总控的话', onclick: () => { if (openNote.has(id)) openNote.delete(id); else openNote.add(id); draw(); const t = box.querySelector('textarea'); if (t) t.focus() } });
+    const ta = openNote.has(id) || hasNote
+      ? el('textarea', { className: 'rvnote', placeholder: '写给总控的话（可选）', value: m.note || '', oninput: e => { marks[id] = Object.assign({}, mk(id), { note: e.target.value }); save(); refreshCounts() } })
+      : null;
+    box.replaceChildren(...[el('div', { className: 'opts' }, btns, note), ta].filter(Boolean));
+  };
+  draw();
+  return box;
+}
+
+// ---------- 顶部工具条 ----------
+let filter = 'all';
+function barView() {
+  const seg = el('div', { className: 'seg', role: 'group', 'aria-label': '用例筛选' },
+    [['all', '全部'], ['must', '必审'], ['flag', '我标了问题']].map(([k, t]) => el('button', { type: 'button', className: filter === k ? 'on' : '', textContent: t, onclick: () => { filter = k; applyFilter(); barRender() } })));
+  return [
+    seg,
+    el('span', { className: 'count', id: 'bar-count' }),
+    el('button', { type: 'button', className: 'btn primary', textContent: '复制审查摘要', onclick: copySummary }),
+    el('span', { className: 'hint', textContent: '必审：验收行 + 没通过的用例；「默认通过」只是显示，不算你的确认' })
+  ];
+}
+const barRender = () => { document.getElementById('bar').replaceChildren(...barView()); refreshCounts() };
+function refreshCounts() {
+  const done = MUST.filter(id => mk(id).v).length;
+  const c = document.getElementById('bar-count');
+  if (c) c.replaceChildren('必审已标 ', el('b', { textContent: `${done}/${MUST.length}` }));
+  const f = document.getElementById('nav-fill'); if (f) f.style.width = MUST.length ? `${Math.round(done / MUST.length * 100)}%` : '100%';
+  const t = document.getElementById('nav-count'); if (t) t.textContent = `${done}/${MUST.length}`;
+}
+function applyFilter() {
+  for (const c of CASES) {
+    const tr = document.getElementById(c.id);
+    if (!tr) continue;
+    const m = mk(c.id);
+    const show = filter === 'all' || (filter === 'must' && mustCase(c)) || (filter === 'flag' && (m.v === '要改' || m.v === '有疑问'));
+    tr.classList.toggle('hidden', !show);
+    const ev = tr.nextElementSibling;
+    if (ev && ev.classList.contains('evrow')) ev.classList.toggle('hidden', !show);
+  }
+  for (const g of document.querySelectorAll('.case-group')) {
+    const any = g.querySelector('tr.case:not(.hidden)');
+    g.style.display = any ? '' : 'none';
+  }
+}
+
+// ---------- 侧栏 ----------
+function navView() {
+  const item = (label, target, n, cls = '', mustN) => el('button', { type: 'button', className: 'item ' + cls, onclick: () => goTo(target) }, el('span', { textContent: label }), mustN ? el('span', { className: 'n must', textContent: `必审 ${mustN}` }) : n !== undefined ? el('span', { className: 'n', textContent: n }) : null);
+  const parts = [
+    el('div', { className: 'brand', textContent: M.key || '自测报告' }),
+    el('div', { className: 'brand-sub', textContent: M.name || '' }),
+    el('div', { className: 'progress' }, el('div', { className: 'progress-row' }, el('span', { textContent: '必审已标' }), el('b', { id: 'nav-count' })), el('div', { className: 'track' }, el('div', { className: 'fill', id: 'nav-fill' }))),
+    item('结论', 'conclusion')
+  ];
+  if (FIXES.length) parts.push(item('本轮修复', 'fixes', FIXES.length));
+  if (ACC.length) parts.push(item('验收对照', 'acceptance', undefined, '', ACC.length));
+  if (FINDS.length) parts.push(item('发现的问题', 'findings', FINDS.length));
+  parts.push(item('用例', 'cases', CASES.length));
+  for (const g of GROUPS) {
+    const list = CASES.filter(c => (c.group || '用例') === g);
+    parts.push(item(g, 'grp-' + GROUPS.indexOf(g), list.length, 'sub', list.filter(mustCase).length));
+  }
+  if (arr(DATA.untested).length) parts.push(item('没测到的及原因', 'untested', arr(DATA.untested).length));
+  if (arr(DATA.data).length) parts.push(item('造的数据与还原', 'data', arr(DATA.data).length));
+  for (const s of arr(DATA.sections)) parts.push(item(s.title, 'sec-' + s.id));
+  parts.push(el('div', { className: 'credit', textContent: '模板 self-test-report@1' }));
+  return parts;
+}
+
+// ---------- 正文各段 ----------
+const sec = (id, title, count, ...body) => el('section', { id }, el('div', { className: 'sec-head' }, el('h2', { textContent: title }), count !== undefined ? el('span', { className: 'cnt', textContent: count }) : null), ...body);
+const table = (heads, rows, cls = '', cols = null) => el('div', { className: 'tablewrap' }, el('table', { className: cls }, cols, el('thead', {}, el('tr', {}, heads.map(h => Array.isArray(h) ? el('th', { className: h[1], textContent: h[0] }) : el('th', { textContent: h })))), el('tbody', {}, rows)));
+
+function headView() {
+  return el('header', {},
+    el('h1', { textContent: `${M.key || ''} ${M.name || ''}`.trim() || '自测报告' }),
+    el('div', { className: 'sub' },
+      el('span', { textContent: '自测报告' }),
+      M.updated ? el('span', { textContent: `更新于 ${M.updated}` }) : null,
+      M.env ? el('span', {}, '测试环境 ', /^https?:\/\//.test(M.env) ? el('a', { href: M.env, target: '_blank', rel: 'noreferrer', textContent: M.env }) : el('span', { textContent: M.env })) : null),
+    arr(M.rounds).length ? el('div', { className: 'rounds' }, arr(M.rounds).map(r => el('span', { className: 'round-chip' }, el('b', { textContent: r.id }), r.date ? el('span', { textContent: r.date }) : null, r.scope ? el('span', { textContent: r.scope }) : null, r.commit ? el('code', { textContent: r.commit }) : null))) : null);
+}
+
+function conclusionView() {
+  const C = DATA.conclusion || {};
+  const cards = arr(C.groups).map(g => el('div', { className: 'card' },
+    el('div', { className: 'card-head' }, el('span', { className: 't', textContent: g.feature }), g.verdict ? pill(g.verdict) : null),
+    g.text ? el('p', { textContent: g.text }) : null,
+    arr(g.problems).length ? el('ul', {}, arr(g.problems).map(p => el('li', {}, el('span', { textContent: p.text }), ' ', p.case ? caseLink(p.case) : null, p.image ? el('span', { className: 'thumb' }, media(p.image, p.text)) : null))) : null,
+    g.untested ? el('div', { className: 'muted', textContent: '没测：' + g.untested }) : null));
+  return sec('conclusion', '结论', undefined,
+    C.summary ? el('div', { className: 'callout', textContent: C.summary }) : null,
+    cards.length ? el('div', { className: 'cards' }, cards) : el('p', { className: 'empty', textContent: '还没写结论。' }));
+}
+
+const openFix = new Set();
+function sideView(label, s) {
+  if (!s) return el('div', { className: 'side' }, el('b', { textContent: label }), el('span', { className: 'small', textContent: '—' }));
+  return el('div', { className: 'side' },
+    el('b', { textContent: label + (s.round ? `（${s.round}）` : '') }),
+    media(s.image || s.clip || s.src, s.caption),
+    s.text ? el('div', { className: 'txt', textContent: s.text }) : null,
+    s.caption ? el('div', { className: 'small', textContent: s.caption }) : null);
+}
+function fixCard(f, folded) {
+  const id = 'fix-' + f.finding;
+  const m = mk('fix:' + f.finding);
+  const status = f.stillFailing ? '还没修好' : '已修';
+  const open = !folded || openFix.has(f.finding);
+  const ch = f.change || {}, tr = f.tryIt || null;
+  const line = el('button', { type: 'button', className: 'fix-line', onclick: () => { if (!folded) return; if (openFix.has(f.finding)) openFix.delete(f.finding); else openFix.add(f.finding); renderFixes() } },
+    pill(status), el('span', { className: 't', textContent: f.problem }), el('code', { textContent: f.finding }), m.v ? el('span', { className: 'mark', textContent: `你标了：${m.v}` }) : null, folded ? el('span', { className: 'small', textContent: open ? '收起' : '展开' }) : null);
+  const body = open ? el('div', { className: 'fix-body' },
+    f.stillFailing ? el('div', { className: 'still', textContent: '还没修好' + (f.stillNote ? `：${f.stillNote}` : '') }) : null,
+    el('div', { className: 'small' }, '问题：', el('span', { textContent: f.problem }), ' ', f.case ? caseLink(f.case) : null),
+    el('div', { className: 'ba' }, sideView('修复前', f.before), sideView('修复后', f.after)),
+    el('div', { className: 'fix-row' }, el('b', { textContent: '改了什么' }),
+      el('div', {}, el('span', { textContent: ch.text || '' }), ' ', ch.commit ? el('code', { textContent: ch.commit }) : null, ' ', ch.tour ? el('a', { className: 'tourlink', href: ch.tour, textContent: '看导读里这一章' }) : null),
+      ch.scope ? el('div', { className: 'scope', textContent: ch.scope }) : null,
+      arr(ch.shared).map(s => el('div', { className: 'scope shared' }, el('span', { textContent: `公用代码：${s.file}${arr(s.refs).length ? `（被 ${arr(s.refs).join('、')} 用到）` : ''}` }), s.diff ? el('details', { className: 'fold' }, el('summary', { textContent: '看改动' }), el('pre', { textContent: s.diff })) : null))),
+    tr ? el('div', { className: 'fix-row' }, el('b', { textContent: '自己试' }),
+      tr.url ? el('div', {}, el('a', { href: tr.url, target: '_blank', rel: 'noreferrer', textContent: tr.url })) : null,
+      arr(tr.steps).length ? el('ol', {}, arr(tr.steps).map(s => el('li', { textContent: s }))) : null,
+      tr.record ? el('div', { className: 'small', textContent: `用这条数据：${tr.record}` }) : null) : null,
+    el('div', { className: 'fix-row' }, el('b', { textContent: '我的查看（可选，不算必审）' }), reviewCtl('fix:' + f.finding, false, FIX_OPTS))) : null;
+  return el('div', { className: 'fix', id }, line, body);
+}
+function fixesView() {
+  if (!FIXES.length) return null;
+  const folded = FIXES.length > 5;
+  return sec('fixes', '本轮修复', `${FIXES.length} 条` + (folded ? '，点开看详情' : ''), el('div', { id: 'fix-list' }, FIXES.map(f => fixCard(f, folded))));
+}
+function renderFixes() { const box = document.getElementById('fix-list'); if (box) { const folded = FIXES.length > 5; box.replaceChildren(...FIXES.map(f => fixCard(f, folded))) } }
+
+function accVerdict(a) {
+  if (a.verdict) return a.verdict;
+  const vs = arr(a.cases).map(id => (CASE.get(id) || {}).verdict || '没测');
+  if (!vs.length) return '没测';
+  if (vs.every(v => v === '通过')) return '通过';
+  if (vs.some(v => v === '有问题')) return '有问题';
+  if (vs.every(v => v === '没测')) return '没测';
+  return '部分';
+}
+function acceptanceView() {
+  if (!ACC.length) return null;
+  const rows = ACC.map(a => {
+    const v = accVerdict(a), ids = arr(a.cases), pass = ids.filter(id => ((CASE.get(id) || {}).verdict) === '通过').length;
+    return el('tr', { id: 'acc-' + a.id },
+      el('td', { className: 'c' }, el('b', { className: 'mono', textContent: a.id })),
+      el('td', {}, el('div', { className: 'quote', textContent: a.quote || '' }), a.source ? el('div', { className: 'small', textContent: a.source }) : null),
+      el('td', {}, ids.length ? ids.map(caseLink) : el('span', { className: 'small', textContent: '没有用例覆盖' })),
+      el('td', { className: 'c' }, pill(v), ids.length ? el('div', { className: 'round', textContent: `${pass}/${ids.length} 通过` }) : null),
+      el('td', {}, reviewCtl('acc:' + a.id, v === '通过')));
+  });
+  return sec('acceptance', '验收对照', `${ACC.length} 条，都要看`, table(['编号', 'Jira 原文', '覆盖的用例', ['结果', 'c'], '我的审查'], rows, '', el('colgroup', {}, el('col', { style: 'width:70px' }), el('col'), el('col', { style: 'width:220px' }), el('col', { style: 'width:110px' }), el('col', { style: 'width:236px' }))));
+}
+
+function findingsView() {
+  if (!FINDS.length) return null;
+  const rows = FINDS.map(f => el('tr', { id: 'find-' + f.id },
+    el('td', { className: 'c' }, el('b', { className: 'mono', textContent: f.id })),
+    el('td', { className: 'c' }, pill(f.status || '有问题')),
+    el('td', {}, el('div', { className: 'txt', textContent: f.text || '' }), f.source ? el('div', { className: 'small', textContent: f.source }) : null, f.image ? el('span', { className: 'thumb' }, media(f.image, f.text)) : null),
+    el('td', {}, arr(f.case).map(caseLink))));
+  return sec('findings', '发现的问题', `${FINDS.length} 条`, table(['编号', ['状态', 'c'], '问题', '用例'], rows));
+}
+
+const openCase = new Set();
+function evidenceBox(c) {
+  const ev = arr(c.evidence).map(e => (typeof e === 'string' ? { src: e } : e));
+  const pics = ev.filter(e => e.src && (e.type === 'image' || e.type === 'clip' || (!e.type && (isImg(e.src) || isClip(e.src)))));
+  const files = ev.filter(e => e.src && !pics.includes(e));
+  const datas = ev.filter(e => !e.src && e.text);
+  const detail = Array.isArray(c.detail) ? c.detail.join('\n') : c.detail;
+  return el('div', {},
+    pics.length ? el('div', { className: 'ev-grid' }, pics.map(e => el('figure', {}, media(e.src, e.caption), e.caption ? el('figcaption', { textContent: e.caption }) : null))) : null,
+    datas.map(e => el('div', { className: 'ev-data' }, e.caption ? el('b', { textContent: e.caption }) : null, e.text)),
+    files.length ? el('div', { className: 'rowlinks' }, files.map(e => media(e.src, e.caption))) : null,
+    detail ? el('details', { className: 'fold' }, el('summary', { textContent: '技术细节（请求、响应、数据）' }), el('pre', { textContent: detail })) : null,
+    arr(c.history).length ? el('details', { className: 'fold', open: true }, el('summary', { textContent: `之前的轮次（${arr(c.history).length}）` }), el('ul', { className: 'hist' }, arr(c.history).map(h => el('li', {}, el('b', { textContent: h.round || '' }), ' ', pill(h.verdict || '没测'), ' ', el('span', { textContent: h.actual || '' }))))) : null);
+}
+function evRow(c) { return el('tr', { className: 'evrow' }, el('td', { colSpan: 5 }, evidenceBox(c))) }
+function caseRow(c) {
+  const hasEv = arr(c.evidence).length || c.detail && arr(c.detail).length || arr(c.history).length;
+  const n = arr(c.evidence).length;
+  const label = open => (open ? '收起证据' : '证据' + (n ? ` ${n}` : '')) ;
+  let tr;
+  const btn = hasEv ? el('button', { type: 'button', className: 'evbtn', textContent: label(false), onclick: () => toggleEv(c.id) }) : null;
+  tr = el('tr', { id: c.id, className: 'case' + (mustCase(c) ? ' must' : '') },
+    el('td', { className: 'cid' }, el('div', { className: 'id', textContent: c.id }), c.source ? el('div', { className: 'src', textContent: c.source }) : null),
+    el('td', {}, el('div', { className: 'txt', textContent: c.expect || '' })),
+    el('td', {}, el('div', { className: 'txt', textContent: c.actual || (mustCase(c) ? '（没测）' : '') }), (btn || arr(c.tour).length) ? el('div', { className: 'rowlinks' }, btn, arr(c.tour).map(tourLink)) : null),
+    el('td', { className: 'c' }, pill(c.verdict || '没测'), c.round ? el('div', { className: 'round', textContent: c.round }) : null),
+    el('td', {}, reviewCtl(c.id, !mustCase(c))));
+  tr._btn = btn; tr._label = label;
+  return tr;
+}
+function toggleEv(id, forceOpen) {
+  const tr = document.getElementById(id), c = CASE.get(id);
+  if (!tr || !c || !tr._btn) return;
+  const nx = tr.nextElementSibling, isOpen = nx && nx.classList.contains('evrow');
+  if (isOpen && !forceOpen) { nx.remove(); openCase.delete(id); tr._btn.textContent = tr._label(false); tr._btn.classList.remove('on'); return }
+  if (!isOpen) { tr.after(evRow(c)); openCase.add(id); tr._btn.textContent = tr._label(true); tr._btn.classList.add('on') }
+}
+function casesView() {
+  const groups = GROUPS.map((g, gi) => {
+    const list = CASES.filter(c => (c.group || '用例') === g);
+    const must = list.filter(mustCase).length;
+    return el('div', { className: 'case-group', id: 'grp-' + gi },
+      GROUPS.length > 1 || g !== '用例' ? el('h3', {}, el('span', { textContent: g }), el('span', { className: 'cnt', textContent: `${list.length} 条` + (must ? `，必审 ${must}` : '') })) : null,
+      table(['编号', '期望', '实际', ['结论', 'c'], '我的审查'], list.map(caseRow), 'cases', el('colgroup', {}, el('col', { className: 'c-id' }), el('col', { className: 'c-exp' }), el('col'), el('col', { className: 'c-ver' }), el('col', { className: 'c-rv' }))));
+  });
+  const pass = CASES.filter(c => c.verdict === '通过').length;
+  return sec('cases', '用例', `${CASES.length} 条，通过 ${pass}，必审 ${CASES.filter(mustCase).length}`, CASES.length ? groups : el('p', { className: 'empty', textContent: '还没有用例。' }));
+}
+
+function untestedView() {
+  const U = arr(DATA.untested);
+  if (!U.length) return null;
+  return sec('untested', '没测到的及原因', `${U.length} 条`, table(['没测的', '原因', '用例'], U.map(u => el('tr', {}, el('td', { className: 'txt', textContent: u.what || '' }), el('td', { className: 'txt', textContent: u.why || '' }), el('td', {}, arr(u.cases).map(caseLink))))));
+}
+function dataView() {
+  const D = arr(DATA.data);
+  if (!D.length) return null;
+  return sec('data', '造的数据与还原', `${D.length} 条`, table(['数据', '做了什么', '还原', '回读'], D.map(d => el('tr', {}, el('td', { className: 'txt', textContent: d.what || '' }), el('td', { className: 'txt', textContent: d.action || '' }), el('td', { className: 'txt', textContent: d.restore || '' }), el('td', { className: 'txt', textContent: d.check || '' })))));
+}
+function sectionsView() {
+  return arr(DATA.sections).map(s => sec('sec-' + s.id, s.title, arr(s.rows).length ? `${arr(s.rows).length} 条` : undefined,
+    s.text ? el('div', { className: 'callout', textContent: s.text }) : null,
+    arr(s.rows).length ? table(arr(s.heads), arr(s.rows).map(r => el('tr', {}, arr(r).map(v => el('td', { className: 'txt', textContent: String(v) }))))) : null));
+}
+
+// ---------- 复制审查摘要：只列你自己标的 ----------
+function summaryText() {
+  const lines = [`【自测审查】${M.key || ''} ${M.name || ''}（报告 ${M.updated || ''}）`.replace(/\s+（/, '（')];
+  const by = { 要改: [], 有疑问: [], 通过: [] };
+  for (const id of [...ACC.map(a => 'acc:' + a.id), ...CASES.map(c => c.id)]) {
+    const m = mk(id), note = (m.note || '').trim();
+    const name = id.startsWith('acc:') ? `验收 ${id.slice(4)}` : id;
+    if (m.v && by[m.v]) by[m.v].push(name + (note ? `（${note}）` : ''));
+    else if (!m.v && note) (by.备注 = by.备注 || []).push(`${name}（${note}）`);
+  }
+  for (const o of ['要改', '有疑问', '通过', '备注']) if (by[o] && by[o].length) lines.push(`${o}：${by[o].join('、')}`);
+  const fx = FIXES.map(f => [f.finding, mk('fix:' + f.finding)]).filter(([, m]) => m.v || (m.note || '').trim());
+  if (fx.length) lines.push('修复卡片：' + fx.map(([id, m]) => `${m.v || '备注'} ${id}${(m.note || '').trim() ? `（${m.note.trim()}）` : ''}`).join('；'));
+  const left = MUST.filter(id => !mk(id).v).length;
+  lines.push(`必审还没标：${left} 条（共 ${MUST.length} 条）。「默认通过」只是显示，没算进上面。`);
+  return lines.join('\n');
+}
+function toast(t) { const n = el('div', { className: 'toast', textContent: t }); document.body.append(n); setTimeout(() => n.remove(), 1800) }
+async function copySummary() {
+  const text = summaryText();
+  try { await navigator.clipboard.writeText(text); toast('已复制，发给总控就行') }
+  catch (e) {
+    const ta = el('textarea', { value: text, readOnly: true });
+    const box = el('div', { className: 'copybox' }, el('div', { className: 'small', textContent: '没复制上：下面已选中，按 ⌘C 复制' }), ta);
+    const old = document.querySelector('.copybox'); if (old) old.remove();
+    document.getElementById('page').prepend(box); ta.focus(); ta.select();
+  }
+}
+
+// ---------- 定位：#用例编号、#fixes、#fix-<编号>、#acc-<编号> ----------
+function flash(node) { if (!node) return; node.scrollIntoView({ block: 'center' }); node.classList.remove('flash'); void node.offsetWidth; node.classList.add('flash') }
+function goTo(id) { const n = document.getElementById(id); if (n) n.scrollIntoView({ block: 'start', behavior: 'smooth' }) }
+function goHash() {
+  let h = location.hash.slice(1);
+  try { h = decodeURIComponent(h) } catch (e) {}
+  if (!h) return;
+  if (ALIAS[h]) h = String(ALIAS[h]);
+  if (CASE.has(h)) { if (filter !== 'all') { filter = 'all'; barRender(); applyFilter() } toggleEv(h, true); flash(document.getElementById(h)); return }
+  const fx = /^fix-(.+)$/.exec(h);
+  if (fx) { openFix.add(fx[1]); renderFixes(); flash(document.getElementById(h)); return }
+  const n = document.getElementById(h);
+  if (n) (n.tagName === 'SECTION' ? goTo(h) : flash(n));
+}
+
+function render() {
+  document.title = `${M.key || ''} 自测报告`.trim();
+  document.getElementById('nav').replaceChildren(...navView());
+  document.getElementById('page').replaceChildren(headView(), conclusionView(), fixesView() || '', acceptanceView() || '', findingsView() || '', casesView(), untestedView() || '', dataView() || '', ...sectionsView());
+  barRender();
+  applyFilter();
+}
+render();
+window.addEventListener('hashchange', goHash);
+goHash();
+</script>
+</body></html>

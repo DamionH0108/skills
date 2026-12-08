@@ -39,7 +39,7 @@ Read the file before the step, every time the step starts in a context that has 
 | offer or carry out a clear of an execution thread (执行线程换班) | `references/execution-threads.md`: `Execution Thread Clear (执行线程换班)` |
 | check a START/DESIGN report, allow EXECUTE, or approve a test-submission preview | `references/requirement-checklist.md` |
 | handle a demand that changes an existing feature (DESIGN review, commit review) | `references/changing-existing-code.md` |
-| run a self-test round, or start or message a self-test thread | `references/self-test.md`: `Joint Self-Test`, `Self-test thread` |
+| run a self-test round, or start or message a self-test thread | `references/self-test.md`: `Joint Self-Test`, `Self-test thread`; for the report page `references/self-test-report-data.md` and `templates/self-test-report.html` |
 | run a cross-review round | `references/cross-review.md` |
 | relay or allow any merge into `develop` / `test` | `references/pre-merge-review.md` |
 | write, regenerate or recheck a code tour, or start an independent reader | `references/code-tour.md`, then `references/code-tour-data.md` and `templates/code-tour.html` |
@@ -133,6 +133,11 @@ Rules:
    - An item with `message` does not list 「已发」: the console adds 「已发」 by itself (「办好了」 when `do` is not a send).
    - The console shows each label as a button next to 「回复总控」. A click sends the same text as a typed reply, 「【来自控制台】<Jira> 待办（<ids>）：<do>」 and 「我的答复：<label>」, and records it. The user can always type instead.
    - A button reply is the user's answer like any other: settle the referenced records and update the brief and pin in the same commit (rule 5).
+8. **Check results yourself; never ask the user to report back** (user decision 2026-12-08, DEMO-218: 「这个自己检查」, then 「告诉mpd」; its item had asked the user to merge `admin-shell` into `pre` in TSOps, with 「合完告诉我」 in `why`). An item names only the user's action. Its `why` never asks the user to report a result the control thread can read itself.
+   - Readable results: merges into `develop`, `test` or `pre` (`git fetch origin <branch>`, then `git merge-base --is-ancestor origin/<feature> origin/<branch>`), merge-request state (`glab api 'projects/<project>/merge_requests?source_branch=<branch>&target_branch=<target>'`: state, mergeable, conflicts), pipelines, Jira status.
+   - Check them right after the user acts, or start a background wait and act when it ends: DEMO-218 checked `origin/pre` every 60 s for at most 90 minutes. Then update the record, the brief and the pin in the usual commit (rule 5).
+   - When the user might expect to report, write 「做完不用告诉我，总控自己核对」 in `why`.
+   - Only what the control thread cannot see keeps a report back: a message sent in DingTalk, an answer given in person. These are the console's 「已发」 / 「办好了」.
 
 Readers: the MPD console (`mpd-desk`) shows every demand's `needsYou` on its 等你处理 page and the brief on top of each demand, and flags an item whose ref is missing or settled (still listed, marked) and a brief older than the ledger. The sweep reports the same (`references/sidebar-stages.md` → `Brief check`). Other threads (release desk, gate) may read the brief first to get oriented, then check the details.
 
