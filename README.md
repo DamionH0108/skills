@@ -33,7 +33,7 @@ flowchart LR
 - **阶段看得见。** 总控在侧栏按 `开发中 → 待测试 → 测试中 → 待上线 → 已上线` 分区移动，执行线程跟着它走。
 - **测试问题跟到底。** 每条测试问题记交付进度（待你定 → 已派发 → 待你审 → 已进 test → 已构建 → 已通知测试 → 测试通过）、修复提交和谁来修，别人修的不记我们的提交。小修复（不碰公用代码、不超过 5 个文件 80 行、检查全过、复现和验证都有）由总控核对后直接合进测试分支，不等你审，随时可以撤回（[test-issues.md](mpd/references/test-issues.md) 第 9 条）。门卡还能定时从 Jira 自动收测试手工提的 bug 单（要自己配 `~/.config/bug-gate/auto-intake.json` 和定时任务，见 [auto-intake.md](bug-gate/references/auto-intake.md)）。
 - **自动复盘。** 每周扫一遍会话记录，挑出你纠正 AI 的地方，归纳成问题模式，对照现有规则，最多提 5 条改动建议并附原话证据；你采纳了才改规则，之后几轮看同类问题有没有再出现（[retro.md](mpd/references/retro.md)，收集脚本 [retro-collect.py](mpd/scripts/retro-collect.py)，要自己建每周的定时任务）。
-- **省 token。** 子线程只在关键节点叫醒总控；阶段之间总控和执行线程可以清空上下文，再靠台账和接班卡接着做（规则见 [SKILL.md](mpd/SKILL.md) 的 Context Budget）。上下文过线或压缩过时，[提醒钩子](mpd/scripts/rule-watch.mjs)会提示换班；规则改了也由它告诉在跑的总控（要自己登记到 `~/.claude/settings.json`）。
+- **省 token。** 子线程只在关键节点叫醒总控；上下文过线、接下来又要等很久时，总控弹「换班」按钮，你点了才清空，之后靠台账和接班卡接着做（规则见 [SKILL.md](mpd/SKILL.md) 的 Context Budget）。过线和压缩由[提醒钩子](mpd/scripts/rule-watch.mjs)告诉它；规则改了也由它告诉在跑的总控（要自己登记到 `~/.claude/settings.json`）。
 
 ## 安装
 
@@ -90,9 +90,9 @@ mkdir -p ~/.codex/skills && for s in mpd bug-gate release-desk; do test -e ~/.co
 
 | 谁 | 默认 |
 | --- | --- |
-| 总控 | 你开会话时选的模型。建议 Opus 5.5 + `xhigh`：总控开的子会话，模型不能比总控贵，effort 不能比总控高，总控低了执行线程会被压到同一档 |
-| 执行线程 | `claude-opus-5-5` + `xhigh` |
-| 自测线程 | 写用例、分析失败：Opus 5.5 + `high`；照现有用例复跑：Sonnet 5.5 + `medium` |
+| 总控 | 你开会话时选的模型。建议 Opus 5.5 + `high`：总控开的子会话，模型不能比总控贵，effort 不能比总控高 |
+| 执行线程 | `claude-opus-5-5` + `xhigh`：总控先按 `high` 开好，再调到 `xhigh`，这时可能要你点一次同意 |
+| 自测线程 | 每轮都用 Sonnet 5.5 + `medium`；没通过的用例把证据交给总控判断 |
 | 独立读者、交叉审查 | 子代理，`opus` + `high` |
 | 上线台、工具会话 | Opus 5.5 + `high` |
 

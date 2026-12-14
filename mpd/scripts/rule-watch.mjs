@@ -4,17 +4,21 @@
 //   执行线程、自测线程（标题以「┆ ↳」开头，带「自测」的是自测；【已替换】的不管）：只给换班提醒，内容按各自的做法写；
 //   MPD 建设会话（改 MPD 规则、控制台本身的会话：标题带 MPD 字样且没有需求单号，或工作目录在 mpd-skills、mpd-desk 里）：
 //     只在收到消息前给换班提醒，线 20 万，内容是这件事做完时提议清空（2026-12-11 加；这类会话本周占总量 17%，从没被提醒过）。
+// 标题会被需求工具插件改成「⏳ DEMO-234 mpd-control」这种（图标、进度、单号、项目），看不出角色：这时沿用这个会话上次认出的角色；
+// 清空后 session_id 换新、还没有状态，就按宿主会话 id（清空前后不变）找上次的角色；两样都没有就不管，不猜（2026-12-13 加）。
 // 1) UserPromptSubmit（每条消息前，包括别的会话发来的）：
 //    - 规则更新（只总控）：比对 mpd-skills 本地 HEAD 和这个会话上次看到的提交，其间改过 mpd/SKILL.md、references/、templates/ 的提交列出来；
 //      第一次见到的会话只记下当前提交、不列；
-//    - 换班：读会话记录末尾最近一次调用的上下文大小，过了这个角色的线（总控 20 万、执行 25 万、自测 20 万）提醒一次，
+//    - 换班：读会话记录末尾最近一次调用的上下文大小，过了这个角色的线（总控 30 万、执行 25 万、自测 20 万）提醒一次，
 //      之后每涨 5 万再提醒一次，降回去就重新计；
 //      （2026-12-10 加上执行、自测线程。线按本周记录回放定的：执行线程接班要重读代码，接班后上下文就有十万出头，
-//       15 万换班省下的和接班多花的差不多抵消；三个角色分开定线，比一律 15 万省得差不多，换班次数少一半）
+//       15 万换班省下的和接班多花的差不多抵消；三个角色分开定线，比一律 15 万省得差不多，换班次数少一半；
+//       2026-12-14 总控提到 30 万：核算 23 次总控换班，接班重读的花费多数没赚回来，见 SKILL.md 的 When to offer it）
 //    - 压缩（只总控）：上下文比上次小了一大截、而压缩钩子没提醒过，就补一次压缩提醒。
 // 2) SessionStart（matcher compact，压缩之后，只总控）：提醒重读 MPD 的两节规则。
 // 没有要说的就什么都不输出。状态和日志在 ~/.claude/mpd-rule-watch/（MPD_RULE_WATCH_DIR 可改）；
-// 日志只记会话 id 前 8 位、是不是总控、是不是跨会话消息、上下文大小、提示了什么，不记消息内容。
+// 日志只记会话 id 前 8 位、是不是总控、标题是不是需求工具改过的、是不是跨会话消息、上下文大小、提示了什么，不记消息内容。
+// 用例：node --test mpd/scripts/rule-watch.test.mjs
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -26,7 +30,7 @@ const STATE = process.env.MPD_RULE_WATCH_DIR || path.join(os.homedir(), '.claude
 const WATCH = ['mpd/SKILL.md', 'mpd/references', 'mpd/templates'];
 const MAX_LINES = 8;
 // 各角色第一次提醒的线
-const CTX_FIRST = { control: 200_000, exec: 250_000, selftest: 200_000, upkeep: 200_000 };
+const CTX_FIRST = { control: 300_000, exec: 250_000, selftest: 200_000, upkeep: 200_000 };
 const CTX_STEP = 50_000;
 const DROP = 0.6; // 上下文降到上次的 60% 以下，当作压缩过（或清过）
 const MPD = '<mpd> = ~/.claude/skills/mpd';
@@ -103,13 +107,19 @@ function ruleNote(seen, head) {
   return { text, n: commits.length };
 }
 
-// 会话是谁：control 总控 / exec 执行线程 / selftest 自测线程 / upkeep MPD 建设会话 / '' 不管
-function roleOf(title, prev, cwd = '') {
+// 需求工具插件改的标题：开头是它的阶段图标（后面可能有进度），并且带需求单号
+const RENAMED_TITLE = /^(?:📋|⏳|🚧|⚡|✅|🧪)\uFE0F?(?:\s*\d{1,3}%)?\s.*[A-Z][A-Z0-9]*-\d+/iu;
+
+// 会话是谁：control 总控 / exec 执行线程 / selftest 自测线程 / upkeep MPD 建设会话 / '' 不管。known 是上次记的（role、title）
+function roleOf(title, known, cwd = '') {
   if (title.includes('【总控】')) return 'control';
-  if (!title) return prev ? prev.role || 'control' : ''; // 拿不到标题：按上次记的；老状态文件没记 role，都是总控
+  // 拿不到标题，或者是需求工具改的标题：按上次记的；老状态文件没记 role，都是总控；none 是后来改成了别的标题
+  const last = known ? known.role || 'control' : '';
+  if (!title) return last === 'none' ? '' : last;
   if (title.includes('【已替换】')) return '';
   if (title.startsWith('┆ ↳')) return title.includes('自测') ? 'selftest' : 'exec';
-  // 带需求单号的（比如总控接班时临时的「⏳ DEMO-234 mpd-control」）不算 MPD 建设
+  if (RENAMED_TITLE.test(title)) return last === 'none' ? '' : last;
+  // 带需求单号的不算 MPD 建设
   if (/[A-Z][A-Z0-9]*-\d+/.test(title)) return '';
   if (/\bmpd\b/i.test(title) || /\/(mpd-skills|mpd-desk)(\/|$)/.test(cwd)) return 'upkeep';
   return '';
@@ -130,11 +140,11 @@ function sizeNote(role, ctx) {
   if (role === 'upkeep')
     return [
       SIZE_HEAD('MPD 建设会话', role, ctx),
-      `这类会话没有台账可接班，靠清空来省（<mpd>/SKILL.md 的 \`Context Budget (省 token)\`，${MPD}）：先把这条消息要做的事做完；做完、而且没有子会话或后台任务在跑时，在结尾提议清空，用户同意再清。清空前，以后还用得着、又不在仓库和提交记录里的结论写进记忆，没提交的改动说清在哪个仓库。事情没做完就不提，等做完的那一轮再提。`,
+      `这类会话没有台账可接班，靠清空来省（<mpd>/SKILL.md 的 \`Context Budget (省 token)\`，${MPD}）：先把这条消息要做的事做完；做完、而且没有子会话或后台任务在跑时，在结尾用 AskUserQuestion 弹「清空 / 先不清」两个按钮，用户点了「清空」再清；不要写成一行文案让用户回复。弹之前，以后还用得着、又不在仓库和提交记录里的结论写进记忆，没提交的改动说清在哪个仓库。事情没做完就不提，等做完的那一轮再提。`,
     ].join('\n');
   return [
     SIZE_HEAD('总控', role, ctx),
-    `按 <mpd>/SKILL.md 的 \`Context Budget (省 token)\` → 换班（${MPD}；那一节不在你上下文里就先只读那一节）：这轮收尾时，如果没有子会话在干活、也没有后台等待，就在结尾消息最后单独写一行提议换班，可以连同空闲的执行线程一起；这一行不占结尾的问题位，用户回「换班」就照那一节的步骤做。条件不满足，就在满足后的那一轮提。`,
+    `按 <mpd>/SKILL.md 的 \`Context Budget (省 token)\` → 换班（${MPD}；那一节不在你上下文里就先只读那一节）：只有这轮收尾后要等一小时以上（等测试、等同事或产品回复、等用户拍板、等下个工作日），而且没有子会话在干活、也没有后台等待，才提换班：先写好台账，再用 AskUserQuestion 弹「换班 / 先不换」两个按钮，可以连同到线的空闲执行线程一起；不要写成一行文案让用户回复。用户点「换班」就照那一节的步骤做，不再问第二遍。这一轮不是用户发起的，就改用 wrap_up 的按钮。还要接着干活就不提，也不用跟用户说；等条件都满足的那一轮再提。`,
   ].join('\n');
 }
 
@@ -186,16 +196,30 @@ function main(input) {
   if (!/^[\w-]+$/.test(sid)) return log({ sid: '', event, out: 'bad-id' });
   const file = path.join(STATE, `${sid}.json`);
   const prev = readState(file);
-  const role = roleOf(title, prev, String(input.cwd || ''));
+  const renamed = RENAMED_TITLE.test(title);
+  // 同一个宿主会话（桌面端里的那个会话）清空后 session_id 会换，宿主 id 不变：另记一份角色，只在「没有状态、标题又是需求工具改的」时用
+  const host = String(process.env.CLAUDE_CODE_HOST_SESSION_ID || '');
+  const hostFile = /^[\w-]+$/.test(host) ? path.join(STATE, `host-${host}.json`) : '';
+  const known = prev || (renamed && hostFile ? readState(hostFile) : null);
+  const role = roleOf(title, known, String(input.cwd || ''));
   const control = role === 'control';
-  const base = { sid: sid.slice(0, 8), event, titled: Boolean(title), control, role, cross };
+  const base = { sid: sid.slice(0, 8), event, titled: Boolean(title), ...(renamed && { renamed }), control, role, cross };
   // PostToolUse 每次工具调用都跑：没事就安静退出，不写日志，免得日志被刷满
   const tool = event === 'PostToolUse';
-  if (!role) return tool ? undefined : log({ ...base, out: 0 });
+  if (!role) {
+    // 以前认出过、现在标题明确是别的：记成 none，之后标题再被需求工具改掉也不会又当回原来的角色
+    if (title && !renamed) {
+      if (prev) writeState(file, { ...prev, role: 'none' });
+      if (hostFile && fs.existsSync(hostFile)) writeState(hostFile, { role: 'none' });
+    }
+    return tool ? undefined : log({ ...base, out: 0 });
+  }
   // MPD 建设会话的轮次由用户发起，提议清空也只在一件事做完时，所以只在收到消息前看
   if (role === 'upkeep' && tool) return;
   const now = new Date().toISOString();
-  const st = { ...(prev || {}), role, title: (title || prev?.title || '').slice(0, 80) };
+  // 记下的标题不用需求工具改的那个盖掉
+  const st = { ...(prev || {}), role, title: ((renamed && known?.title) || title || prev?.title || '').slice(0, 80) };
+  if (title && hostFile) writeState(hostFile, { role, title: st.title });
 
   // 执行、自测线程只看上下文大小。它们常常一轮连着调用上百次工具、中途不收消息，
   // 所以除了收到消息时（UserPromptSubmit），每次工具调用后（PostToolUse）也看一次，提醒在这一轮里就能到

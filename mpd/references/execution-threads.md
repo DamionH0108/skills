@@ -86,7 +86,7 @@ UI 设计分支（分支、头提交、改了哪些文件；设计已做 / 我�
 
 ### UI design branch (设计分支)
 
-User decision 2026-12-08, DEMO-229: 「直接以UI提供的分支开发，合并到我们的feature分支里来。明白意思？」, then 「对的，UI类的就是这样搞。通知给mpd改规则吧」. It replaces rewriting the design on the feature branch with the design branch kept as a reference only (DEMO-229's D1, changed to D8). In DEMO-229 the UI had committed f0e1007 on `design/2026-12-07/<person>_DEMO-229` (Hero.vue, pluginIntro.ts, home.json) with a handoff note and a preview address.
+User decision 2026-12-08, DEMO-229: 「直接以UI提供的分支开发，合并到我们的feature分支里来。明白意思？」, then 「对的，UI类的就是这样搞。通知给mpd改规则吧」. It replaces rewriting the design on the feature branch with the design branch kept as a reference only (DEMO-229's D1, changed to D8). In DEMO-229 the UI had committed f0e1001 on `design/2026-12-07/<person>_DEMO-229` (Hero.vue, pluginIntro.ts, home.json) with a handoff note and a preview address.
 
 - **Find it at DESIGN.** The execution thread looks for the UI's branch for this Jira (`git ls-remote --heads origin 'design/*'`, matched by the Jira key; names look like `design/<date>/<person>_<Jira>`) and any handoff note the UI attached. The DESIGN report names the branch, its head commit and the files it changes (`git diff --stat origin/master...origin/<design branch>`).
 - **Merge it, do not rewrite it.** Merge the design branch into the feature branch with a plain merge, `git merge --no-ff origin/<design branch>` (no cherry-pick, squash or rebase), message 「【Chore】合入 UI 设计分支 <branch>」. Then build on top of it: the requirement items the design did not cover, corrections where it differs from Jira, tests. Sample content in it is still not a deliverable: replace it with what Jira names (the prompt rule above).
@@ -142,10 +142,10 @@ User decision 2026-12-04 (「把执行线程换班写进规则」). When to offe
 
 A cleared thread keeps its session id, title, place in the sidebar and nesting under the control thread, so the peer roster stays valid. It loses everything that is only in its conversation: why the code is the way it is, dead ends, where a debugging session stood, how to run the project, and its execution prompt, including the rule lines (EXECUTE gate, review before push, Jira, pre-merge review). The resume card and the 接班 message put those back.
 
-Steps (the control thread drives them; the user says yes once in the control thread and approves the clear):
+Steps (the control thread drives them; the user says yes once, by clicking 「换班」 in the control thread's popup, and approves the clear if the app asks):
 
 1. Send the thread the 准备换班 message below and wait for 「接班卡已写」.
-2. Call `clear_session` with the thread's session id. The app asks the user to approve every clear. It refuses a session the user has open on screen, has pinned, or that has a queued message or live work: say which, and offer again later; do not retry in a loop. If the user declines or the app refuses, stop there: no 接班 message, no `lastClearedAt`, nothing else sent. The thread keeps its context and goes on with its next task; the card is rewritten at the next clear.
+2. Call `clear_session` with the thread's session id. The app may ask the user to approve it (in auto mode it may not). It refuses a session the user has open on screen, has pinned, or that has a queued message or live work: say which, and offer again later; do not retry in a loop. If the user declines or the app refuses, stop there: no 接班 message, no `lastClearedAt`, nothing else sent. The thread keeps its context and goes on with its next task; the card is rewritten at the next clear.
 3. Send the 接班 message below. Rebuild its rule lines from the thread's original execution prompt (everything except the `/fe-workflow` line and the START / DESIGN line), and paste the current peer roster.
 4. Record `lastClearedAt` (git time) in the thread's `claudeThreads` entry with the next ledger commit.
 
@@ -179,7 +179,7 @@ OpenSpec：change-id <id>，tasks 做到第几条，还剩哪些：
 
 ```text
 接班：你是 <Jira> 的 <线程名> 执行线程，只负责 <repo path>，上下文刚清空过。
-先核对两件事：一、如果你还看得到清空前的对话，说明没清成，回总控一句「没清成，上下文还在」，然后照常接着做，下面的不用读；二、找不到接班卡，或者接班卡里的分支和 git branch --show-current 不一致，就停下报总控，不要动代码。
+先核对两件事：一、如果你还看得到清空前的对话（清空后才收到的别的会话消息不算），说明没清成，回总控一句「没清成，上下文还在」，然后照常接着做，下面的不用读；二、找不到接班卡，或者接班卡里的分支和 git branch --show-current 不一致，就停下报总控，不要动代码。
 核对没问题，先读工作区根目录的 .mpd-resume.md，再看 OpenSpec 的 tasks（change-id <id>）、git status 和 git log -10，然后从接班卡的「下一步」接着做。接班卡没写的，以 git 和 OpenSpec 为准；拿不准就问总控，不要猜。
 后面要用 fe-workflow 的阶段（testing handoff、finish）时，接着现有的 change <id> 做，不要重新 intake。
 本线程的规则照旧：
