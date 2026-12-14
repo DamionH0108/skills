@@ -80,6 +80,7 @@ Never run commands that read the machine's clock, time zone or system settings. 
    - **Seen:** append to `recurrences` and list it under 复发.
    - **Seen in two rounds after it took effect:** propose a stronger fix as 没做到.
    - **Not seen:** count it as holding.
+   - **Self-test lessons** (`test-issues.md` rule 11, read-only): run `python3 -I ~/.claude/skills/mpd/scripts/selftest-lessons.py --control ~/projects/mpd-control stats`. Report its first line and every 又漏 line under 复发. A lesson that came back twice after it entered the list is a 没做到 pattern: look at whether the round read the list, and at how `check` is worded, and propose the fix.
 
 6. **Write the report** to `runs/<date>/report.md`, in Chinese, in this order:
    1. 概况: the window, how many items and sessions, how many patterns, and how they split over 已经改了 / 没做到 / 说了没写 / 新规则 / 观察中.

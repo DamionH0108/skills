@@ -32,6 +32,7 @@ flowchart LR
 - **只读的帮手。** 自测线程只测不改，结果每轮整页生成一份统一版式的[自测报告](mpd/templates/self-test-report.html)（结论、验收对照、用例和证据、没测到的，逐条可标通过 / 有疑问 / 要改）；交叉审查对比前后端已推送的代码；独立读者从固定提交写需求主线，生成一页[代码导读](mpd/templates/code-tour.html)，方便你审查。
 - **阶段看得见。** 总控在侧栏按 `开发中 → 待测试 → 测试中 → 待上线 → 已上线` 分区移动，执行线程跟着它走。
 - **测试问题跟到底。** 每条测试问题记交付进度（待你定 → 已派发 → 待你审 → 已进 test → 已构建 → 已通知测试 → 测试通过）、修复提交和谁来修，别人修的不记我们的提交。小修复（不碰公用代码、不超过 5 个文件 80 行、检查全过、复现和验证都有）由总控核对后直接合进测试分支，不等你审，随时可以撤回（[test-issues.md](mpd/references/test-issues.md) 第 9 条）。门卡还能定时从 Jira 自动收测试手工提的 bug 单（要自己配 `~/.config/bug-gate/auto-intake.json` 和定时任务，见 [auto-intake.md](bug-gate/references/auto-intake.md)）。
+- **漏测补用例。** 别人找到的 Bug 修好后，总控要写清自测为什么没拦住，补一条用例，并把这类问题记进台账仓库的 `selftest-lessons/`；以后每轮自测写用例前先读这份清单，每周数一次进了清单的又漏了几次（[test-issues.md](mpd/references/test-issues.md) 第 11 条，脚本 [selftest-lessons.py](mpd/scripts/selftest-lessons.py)）。清单从空的开始，用你自己的 Bug 慢慢积累。
 - **自动复盘。** 每周扫一遍会话记录，挑出你纠正 AI 的地方，归纳成问题模式，对照现有规则，最多提 5 条改动建议并附原话证据；你采纳了才改规则，之后几轮看同类问题有没有再出现（[retro.md](mpd/references/retro.md)，收集脚本 [retro-collect.py](mpd/scripts/retro-collect.py)，要自己建每周的定时任务）。
 - **省 token。** 子线程只在关键节点叫醒总控；上下文过线、接下来又要等很久时，总控弹「换班」按钮，你点了才清空，之后靠台账和接班卡接着做（规则见 [SKILL.md](mpd/SKILL.md) 的 Context Budget）。过线和压缩由[提醒钩子](mpd/scripts/rule-watch.mjs)告诉它；规则改了也由它告诉在跑的总控（要自己登记到 `~/.claude/settings.json`）。
 
@@ -121,7 +122,7 @@ mpd/
   SKILL.md        总控规则主文件（入口）
   references/     按阶段读的细则：执行线程、自测、代码导读、交叉审查、合并前检查……
   templates/      代码导读、自测报告页面模板
-  scripts/        合并前检查、改动范围检查、等测试流水线、复盘收集、换班和规则更新提醒
+  scripts/        合并前检查、改动范围检查、等测试流水线、复盘收集、漏测清单、换班和规则更新提醒
   CHANGELOG.md    每条规则改动的原因和日期
 bug-gate/         门卡
 release-desk/     上线台

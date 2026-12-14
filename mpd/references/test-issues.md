@@ -32,6 +32,7 @@ Every `testIssues` entry carries, besides `id` (stable, never reused; gate items
 - `progressAt`: when `progress` last changed, `YYYY-MM-DD HH:MM`. Use the same time as `brief.updatedAt` in that commit (`Brief (简报)` rule 5: from git, never the system clock).
 - `notified`: who was told, how and when (「12-07 王五，钉钉」), set together with `已通知测试`.
 - `deployCheck`: the check on the deployed test environment (rule 10): `{"session", "round", "at", "pipeline", "basis", "result", "evidence"}`. `session` is the self-test session's `local_…` id, `basis` how the page was shown to be this build, `result` one of `通过`, `不通过`, `没法核对` (with `reason`), `evidence` the round's notes folder. `at` follows the `progressAt` rule. A later round's check replaces it; the story stays in `status`.
+- `missed`: why our own self-test did not catch it, and the case that will next time (rule 11): `{"why", "how", "case", "lesson"}`.
 - `fastTrack`: set when a small fix went to `test` without the user's review (rule 9): `{"at", "head", "files", "lines", "checks", "scope", "review"}`, plus `revertedAt` if the user had it reverted.
 
 ## Rules
@@ -84,7 +85,7 @@ Every `testIssues` entry carries, besides `id` (stable, never reused; gate items
     - **Who.** A new self-test session (`references/self-test.md`: every round in a new session; its worktree, Claude in Chrome and `Test-environment data` rules apply), named as the next round, `┆ ↳ 自测R<n>｜<repo>`. Retesting one or two known cases is a rerun round: Sonnet 5.5 + `medium`. Cases still to be written, or a fix that changed more than the report, make it a design round: Opus 5.5 + `high`.
     - **What it does.**
       1. Before testing, confirm the page serves this build: a version or build stamp, an asset hash, or a field or behaviour only the new code has. Write which in `basis`. If it still serves the old build, look again a few minutes later, at most 3 times within about 15 minutes, then stop and report 「test 上还是旧版本」.
-      2. Run each issue's retest case: the reported steps and expected result, plus a nearby case the fix could have broken when the report or the diff names one.
+      2. Run each issue's retest case: the case in `missed.case` when the entry has one (rule 11), otherwise the reported steps and expected result; plus a nearby case the fix could have broken when the report or the diff names one.
       3. Take one key screenshot per case into the round's notes folder (`<Jira>-自测-<date>/`), and report the result per issue to the control thread. Retire the session as for any round.
     - **Record** `deployCheck` on each entry (Fields above) in the ledger commit that records the result, and the round's usage as for any self-test round.
     - **It is a self-test round in every way**, so on a demand with a code tour pass 2 is due when it ends (`references/code-tour.md`): fill in its 验证情况 and update only the chapters the new commits touch. Without it, fixes the execution thread verified only locally never reached the tour: DEMO-218's tour body stayed at f0e1d2001 (12-02) through 24 later commits (T6, T11–T19, DEMO-230).
@@ -94,6 +95,39 @@ Every `testIssues` entry carries, besides `id` (stable, never reused; gate items
       - `没法核对` (the case needs a client build, a payment, or an account or data the session may not use, or the page stayed on the old build): add rule 3's item anyway, with the reason in its `do`: 「告诉<测试>：<ids> 可以在 test 复测了（没在 test 核对：<原因>）」. A small fix's Jira and a platform defect's 已解决 then wait for the user's word.
     - **Told before the check** (as with T19): run it anyway, and tell the user at once if it fails, so they can warn the tester.
     - **Not the first submission.** Before a test-submission preview the latest self-test round already has to cover the code in `test` (`references/self-test.md`); this rule is for fix rounds.
+
+11. **What our self-test missed goes back into the self-test (漏测补用例).** User decision 2026-12-14 (「那先补上吧」), after the user asked whether messages passing between testers and threads are AI 自迭代. They are not, until a bug someone else found changes what the next self-test does.
+    - Why: control threads already worked out why a bug got past the self-test, but wrote it only in their own ledger, where no other demand reads it. DEMO-224's 自测R2 ended with 「以后测站内跳转要整页打开后第一跳就进目标页」 in a one-off field. Meanwhile the same kinds of bug kept coming back: from 12-11 to 12-13 testers and the test platform reported a fixed bar covering content on two demands (DEMO-225's T1, DEMO-224's T5), and a fixed value shown as a code, a number or a blank had reached testers on two demands before that (DEMO-235's T3; DEMO-218's T1 and T13).
+    - **Which issues.** `owner` contains `前端`, someone outside our own checks found it (a tester, the test platform, a colleague, the user), it is fixed, and it was received from 2026-12-14 on. Not the ones our self-test, independent reader, cross-review or pre-merge review found, and not `不修`.
+    - **When.** In the ledger commit that records the fix (`待你审`, or `fastTrack` for a small fix), so the deployed check (rule 10) already runs the new case. An entry that was past that point when this rule came: in the next ledger update.
+    - **What the control thread does:**
+      1. Find out how the self-test treated it: search the case list (`<Jira>/selftest/`) and that round's results and evidence. Do not guess. Write `how` in one sentence with the case id, for example 「V10 只看了停到底的位置，没看滚动途中」.
+      2. Set `why`:
+
+         | `why` | Means | Then |
+         | --- | --- | --- |
+         | `没写用例` | No case covered it | write one |
+         | `用例太窄` | A case existed, but its conditions, steps or what it looked at were too narrow | widen it, or add one next to it |
+         | `跑法不对` | The case was right but run in a way a user would not (a script jump, a reused tab) | put the way to run it into the case |
+         | `没跑` | The case was on the list and never ran | `case` is its id; it runs in the deployed check |
+         | `修复带出` | A later fix brought it, and what it touched was not measured again | add a case that measures it again |
+         | `不算漏测` | A suggestion, a changed requirement, or something we cannot test (a client build, a payment) | say which in `how`; no case, no lesson |
+      3. Add or change the case in the demand's case list: steps from the execution thread's reproduction, expected result, requirement source 「漏测 <id>」. Put its id in `case` (several: 「V10b、V24」).
+      4. Record the lesson for other demands in the ledger repository's `selftest-lessons/`, one file per kind of miss. Run `scripts/selftest-lessons.py --control <ledger repo> list` first. When a lesson fits, add one line to its file; otherwise create `<slug>.md`. Put the slug in `lesson`. Leave `lesson` out when the miss is about this product's own rules and would help no other demand. The file goes into the same commit as the ledger:
+
+         ```text
+         ---
+         name: 固定在屏幕上的条、按钮盖住页面内容
+         when: 什么样的页面或改动适用，一句
+         check: 具体怎么测、看什么，两三句，不写需求名
+         since: 写进清单的日期
+         ---
+         - <收到日期> <需求号>/<id> <why>：<一句话，怎么漏的>
+         ```
+    - **Came back.** When the lesson was already in the list (`since` is earlier than the new line), the list did not stop it. Find out why before you close the step: this demand's round never read the list, the lesson was marked 不适用 wrongly, or `check` is too vague. Sharpen `when` or `check` in the same commit.
+    - **Keep the list short**: about 30 lessons at most. Widen one that fits before adding a new one. Write `check` so a Sonnet self-test thread can follow it without knowing the old demand. No colleague names, accounts or customer data.
+    - **Who reads it.** Every self-test design round (`references/self-test.md` → `The case list comes first in every design round`). Later rounds on the same demand run the `missed` cases again when the new commits touch that page or component.
+    - **Check:** `scripts/selftest-lessons.py --control <ledger repo> check <Jira>` lists what is still missing and ends with a `RESULT` line. Run it before that commit; the sweep runs it for every demand, and the weekly retro reads `stats` to see which lessons came back.
 
 ## Readers
 

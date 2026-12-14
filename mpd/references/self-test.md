@@ -133,7 +133,7 @@ Control thread and timing:
     - every failure, and every case on changed existing behaviour (`Changing Existing Code`), in full;
     - other passes by sample: at least one in five, and at least three per round, by opening their screenshot or data.
     - It records which cases it checked in `selfTest.<round>.controlReview`.
-- Test what is stable first. After each fix reaches `test`, rerun the affected cases.
+- Test what is stable first. After each fix reaches `test`, rerun the affected cases. For a bug someone else found, that includes the case written for it (`references/test-issues.md` rule 11, `missed.case`). When the fix changed loading, layout or shared styles, also measure again what an earlier round measured on that page: DEMO-224's T16 was brought in by a fix, and the rerun had not measured the layout shift again.
   - Give the rerun round the list of fixes it covers, so it builds the 本轮修复 cards (`Fix comparison`), with each fix's scope `RESULT` line.
   - When the user accepted a shared-code change (`Pre-merge Review` → `Scope check`), the rerun round also tests a few other pages that use that file, picked from its callers, and lists them on the card.
   - When relaying the round, give the user one line per fix and the address `http://127.0.0.1:3210/#/<Jira>/review/report/fixes`. Record the user's card marks with the case marks in `selfTest.<round>.review`.
@@ -157,6 +157,10 @@ Rounds and usage (user decision 2026-11-20, same quote as the model split):
 - **The case list comes first in every design round**.
   - Each row: case id, requirement source (quoting Jira or the linked document), preconditions (group, browser, width, visitor type, login state), steps, expected result.
   - The self-test thread writes it. Execution threads supply facts and known risk points, such as expected entry ids, fallbacks and soft limits.
+  - **Read what earlier self-tests missed first (漏测清单)** (user decision 2026-12-14, `references/test-issues.md` rule 11). Run `python3 -I <mpd>/scripts/selftest-lessons.py --control <ledger repo> list`: one entry per kind of bug that testers found and our self-test did not, with when it applies and how to test it.
+    - Every lesson that applies to this demand gets at least one case of its own, requirement source 「漏测清单 <slug>」. The ones that do not apply go in one line at the end of the case list: 「漏测清单不适用：<slugs>」.
+    - Put the command, with both absolute paths, into the round's prompt: the self-test thread sits in another repo's worktree.
+    - The control thread checks that line when it checks coverage. A lesson that is neither a case nor on that line sends the list back.
   - When the demand has a code tour, its 风险与未验证 and 待测 rows are inputs too, and so is every condition combination the independent reader lists as uncovered (`Code Tour` → `Independent reader`). The self-test thread does not do that reading itself.
   - **Every message and every state gets its own case, and state cases are forced, not waited for** (user decision 2026-12-02, DEMO-222: 「补进规则」).
     - Each prompt or message that the requirement, the code or the test-submission note promises (for example 「列表还在加载，请稍后再导出」) is its own row, with the condition that triggers it.
