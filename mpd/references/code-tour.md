@@ -22,7 +22,7 @@ Two passes:
    - 验证情况, listing only the planned checks, each with the case id it should map to, all marked 待测;
    - a closing chapter for what the tour does not cover.
 2. **Self-test input.** The design round takes every chapter's 风险与未验证 and 待测 rows as input for its case list (`Self-test thread`). Each 待测 row maps to a case, or to 不测 with the reason shown to the user. It also takes every condition combination that the independent reader lists as uncovered (`Independent reader` below).
-3. **Pass 2, after each self-test round**, the deployed check after a fix build included (`references/test-issues.md` rule 10). Fill in only 验证情况 (通过 / 有问题 / 没测, with the case id and evidence) and each chapter's coverage mark (**Coverage mark** below). Do not regenerate the body; the one exception is raising a risk label (**Risk labels** below). When a fix changes code, update only the affected chapters and note the new commit. Once the demand has a review hub (`Review Hub` below), 验证情况 and the coverage marks are generated from the self-test report's data instead of being copied by hand.
+3. **Pass 2, after each self-test round**, the deployed check after a fix build included (`references/test-issues.md` rule 10). Fill in only 验证情况 (通过 / 有问题 / 没测, with the case id and evidence) and each chapter's coverage mark (**Coverage mark** below). Do not regenerate the body; the one exception is raising a risk label (**Risk labels** below). When a fix changes code, update only the affected chapters and note the new commit, and measure whether the independent reader's recheck is due (`Recheck when the code has moved on` below). Once the demand has a review hub (`Review Hub` below), 验证情况 and the coverage marks are generated from the self-test report's data instead of being copied by hand.
 
 Order, labels and the requirement spine. User decision 2026-11-30 (DEMO-203): 「写进规则」. The user asked how the tour had chosen its code. The execution thread that wrote the code had picked the chapters, their order and the highlighted lines by its own judgement. Its first version followed one call chain, about 260 of 4,000+ changed lines. The second, ordered by risk, labelled 低 the chapter holding its only confirmed defect, although that defect triggers in a new SOP's default state.
 
@@ -62,7 +62,7 @@ It also listed 20 condition combinations no case covered, and rated four chapter
   - the condition combinations no case covers;
   - its findings.
   The execution thread still writes the chapters' 做什么 / 为什么这样写 / 讲解 and does not edit the reader's output. Where it disagrees, it lists the point with the code quoted, and the control thread checks.
-- **When.** As soon as the execution thread reports the implementation done. It runs alongside pass 1, before the self-test design round and before the first push.
+- **When.** As soon as the execution thread reports the implementation done. It runs alongside pass 1, before the self-test design round and before the first push. Later reads follow `Recheck when the code has moved on` below.
 - **How.**
   - The control thread starts a **fresh** subagent with the Agent tool: `subagent_type: "general-purpose"`, `model: "opus"`, `effort: "high"`.
   - Never a fork. Never the execution thread. Never a session reused from other work.
@@ -81,6 +81,16 @@ It also listed 20 condition combinations no case covered, and rated four chapter
   - `reqIds` is one entry per requirement id: `{ "id": "R7", "text": "需求原话或概括", "source": "Jira 3.3.2", "status": "已完成 | 部分完成 | 需运行时确认 | 不属于本仓库 | 没找到", "where": [position], "note": "为什么是这个状态" }` (user decision 2026-12-02, after a requirements tool's 完成度). `需运行时确认` items go into the self-test design; `部分完成` and `没找到` go to the control thread with the findings. The console shows them as the 完成度 tab of the review hub;
   - `risk` is one entry per chapter key: `{ "key", "level": "高 | 中 | 低", "reason": "一句话理由", "at": "<sha>" }`, `at` being the commit of this chapter's repo that the reason was written against, the bare sha (not `repo@sha`; the repo is already known from the key);
   - the tour generator renders it into 需求主线 and the chapters' risk labels (`riskAt` from `at`).
+- **Recheck when the code has moved on (复判到期)** (user decision 2026-12-08: 「改规则并补复判」, after the user asked 「这个能不能及时更新的」 about DEMO-218's 需求主线, marked 已过期 in the review hub). The reader ran once, at pass 1, and the recheck below had no trigger. DEMO-218's spine stayed at f0e1d2003 (12-01) through 45 commits (10 source files, +1354/−462) while its tour reached f0e1d2004 in pass 2, so the 需求主线 and 完成度 tabs no longer matched the code.
+  - **Measure** at every pass 2 and when the demand moves into `待上线`: in each repo of the spine, `git diff --numstat <spine basis> <head>`, counting added plus removed lines outside tests (`*.test.*`, `*.spec.*`, `__tests__/`), lockfiles and documents (`openspec/`, `docs/`, `*.md`), and noting the files they are in. In DEMO-217's first measurement 217 of 647 lines were `openspec/` documents.
+  - **Due** when any of these holds:
+    1. more than about 200 changed lines since the spine's basis;
+    2. a changed file belongs to a chapter the reader rated 高;
+    3. the demand moves into `待上线` and any counted line changed since the basis, so what goes to production matches its spine (finish it before the release desk runs production steps; the stage move does not wait for it);
+    4. the user asks.
+    Otherwise record the count in `codeTour.spine.lag` (`{ at, head, lines, files }`) and measure again at the next pass 2.
+  - **Read the change, not the whole demand.** A fresh reader, under the same `How` and guardrails (a new subagent each time), gets the old `spine.json`, the requirement as it stands now (`Requirement Checklist`, plus main-ticket text and comments added since the last read), and one fixed commit. It reads the diff from the old basis to that commit and every chapter the diff touches, then does the recheck below. A chapter the diff does not touch keeps its level and reason, with `at` set to the new basis, since its code did not change. Earlier findings outside the diff get `recheckNote` 「代码未改」. Read the whole demand again only when the user asks or the diff is larger than the first read.
+  - **Then** as `After it reports` below: confirm new findings in the code and ask the user about them. Regenerate the tour's 需求主线 and risk labels from the new spine in the same pass 2, or right after the read when it was due at `待上线`.
 - **Recheck (复判)** (user decision 2026-12-03: 「都补」, after DEMO-220's recheck). When the reader reads the demand again after fixes, it writes the same `spine.json` at the new basis and also:
   - marks every earlier finding with `status` (已修 / 部分修 / 未修 / 记为已知), `fixedAt` (the fix commit, or the positions where the fix landed) and `recheckNote` (what it checked and what is left); findings first seen in this read get `status: "新问题"`;
   - gives every `reqIds` entry `previousStatus`, its status in the previous read;
@@ -88,9 +98,10 @@ It also listed 20 condition combinations no case covered, and rated four chapter
   The tour generator copies these fields as they are (`references/code-tour-data.md`); nothing goes into a note's text as a stand-in.
 - **After it reports.**
   1. The control thread checks the field trace (`Control check` above) and confirms each finding in the code.
-  2. It asks the user finding by finding: fix before the self-test, record as known, or test first. For several findings, use AskUserQuestion with the consequence, how likely it is, whether it is old behaviour, and the size of the fix.
-  3. Fixes go to the execution thread before the self-test round.
-  4. The uncovered combinations go into the self-test design (`Self-test thread`).
+  2. A finding the reader calls new that was already raised and decided (an execution thread's report, an `openQuestions` or `decisions` entry, an item recorded as known) is matched by that id: record the id on the finding (for example `knownAs: "Q28"`), treat it as 记为已知 and do not ask again. The reader still does not read those reports, so it stays independent; DEMO-217's recheck reported S6 as new, which was PM11-1 / Q28, settled on 12-04.
+  3. It asks the user about the rest, finding by finding: fix before the self-test, record as known, or test first. For several findings, use AskUserQuestion with the consequence, how likely it is, whether it is old behaviour, and the size of the fix.
+  4. Fixes go to the execution thread before the self-test round.
+  5. The uncovered combinations go into the self-test design (`Self-test thread`).
 - **What the user reviews** (user decision 2026-11-30: 「算数，分必审和选看」, the same split as the self-test report).
   - Must-review: the reader's findings and every chapter it rates 高.
   - Optional: the other chapters, read as reference; the user need not read them line by line.
@@ -101,10 +112,11 @@ It also listed 20 condition combinations no case covered, and rated four chapter
   - A separate list can be reviewed before the self-test starts.
   - The self-test thread is already loaded with the browser, data, screenshots and the report.
 - **Relation to the Cross Review.** The reader checks one end against the requirement. The Cross Review checks both ends against the contract. A demand with two ends gets both.
-- **Ledger.** `codeTour.spine` records:
+- **Ledger.** `codeTour.spine`, at the top level of the ledger and never under `projects[]`, records:
   - the reader (subagent or session id), the basis commit and the file paths;
   - the number of findings and of uncovered combinations;
-  - the user's decision on each finding.
+  - the user's decision on each finding;
+  - `lag` (above) and `rechecks`, one entry per recheck: `{ at, from, to, lines, trigger, reader, findings: { new, fixed, open } }`.
 
 Skip the tour for a small change (tens of lines) where the diff is faster to read. Tell the user instead of building one.
 

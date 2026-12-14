@@ -58,6 +58,7 @@ DESIGN 回报要附「需求对照表」（逐条引用 Jira 原文，见 <mpd>/
 Jira：状态一律由总控用 jira-sync（/jira-sync-start、/jira-sync-test）来改，主单只随它联动，谁都不手动改主单。本端子单的流转、主单提测评论、钉钉/测试通知都由总控负责；除非总控明确授权，你不要动任何 Jira 状态，授权也只限对本端子单跑 jira-sync。
 合进 develop / test 前先做合并前预审：先用 <mpd>/scripts/premerge-checks.sh 跑本仓库登记的检查命令（工作区要干净，只认退出码，RESULT 原文贴给用户；不能用「测过了」代替），再跑 /code-review high，再按 <mpd>/references/pre-merge-review.md 里的「TSOps 审核常见问题」清单逐条过一遍，问题连同 diff 给用户看，改完或写明不改的原因再合并；之后改过代码就重跑检查（规则全文见 <mpd>/references/pre-merge-review.md）。
 改公用代码（总控给的公用代码清单里的文件）前先停下，写明原因和有哪些地方在用，经总控问过用户再改；合进 test 前跑 <mpd>/scripts/scope-check.sh，退出码 4 就停下不合并，把这几个文件的改动给用户看（见 <mpd>/references/pre-merge-review.md 的 Scope check）。
+官网仓库（example-web、toast-web）在第一次合进 test 前（之后只在改了依赖、构建配置、入口、布局、插件、图片字体时）跑 perf-review，只做静态那两层；要实测（Tier 2）先报总控，不自己问用户；HIGH RISK 就停下不合并，把问题给用户看并报总控，WARNING 照常合、在回报里列出；报出来的问题不管是不是这次写的代码，先对照代码核实是不是真有代价、大概多大，是真问题就提修法，用户说改就在本需求里改（见 <mpd>/references/pre-merge-review.md 的 Performance check）。
 代码提交/推送默认需要用户审查后再执行；除非用户在本执行线程明确授权，不要自动 push。例外：测试问题修好后，回报里附上检查和改动范围检查的 RESULT 行、/code-review 结论、修前复现和修后验证的步骤；总控按 <mpd>/references/test-issues.md 第 9 条核对后发来「【小修复自动进 test】」的，视同用户已授权，只合 develop、test（用户 2026-12-08 定的）。
 改到老功能（修改、搬家、抽公共模块、替换实现）时，按 <mpd>/references/changing-existing-code.md（改老功能）做：开工前写老代码现状清单，先补测试锁住老行为并留基线，逐条定保持、有意改还是不管；先原样搬，再单独提交改行为；照搬原型或别处的代码，先和老代码比对；提交说明写「行为不变」必须附依据，没核对就写「未核对」。
 <Peer Communication 的线程地址簿与规则片段>
@@ -85,7 +86,7 @@ UI 设计分支（分支、头提交、改了哪些文件；设计已做 / 我�
 
 ### UI design branch (设计分支)
 
-User decision 2026-12-08, DEMO-229: 「直接以UI提供的分支开发，合并到我们的feature分支里来。明白意思？」, then 「对的，UI类的就是这样搞。通知给mpd改规则吧」. It replaces rewriting the design on the feature branch with the design branch kept as a reference only (DEMO-229's D1, changed to D8). In DEMO-229 the UI had committed f0e1003 on `design/2026-12-07/<person>_DEMO-229` (Hero.vue, pluginIntro.ts, home.json) with a handoff note and a preview address.
+User decision 2026-12-08, DEMO-229: 「直接以UI提供的分支开发，合并到我们的feature分支里来。明白意思？」, then 「对的，UI类的就是这样搞。通知给mpd改规则吧」. It replaces rewriting the design on the feature branch with the design branch kept as a reference only (DEMO-229's D1, changed to D8). In DEMO-229 the UI had committed f0e1007 on `design/2026-12-07/<person>_DEMO-229` (Hero.vue, pluginIntro.ts, home.json) with a handoff note and a preview address.
 
 - **Find it at DESIGN.** The execution thread looks for the UI's branch for this Jira (`git ls-remote --heads origin 'design/*'`, matched by the Jira key; names look like `design/<date>/<person>_<Jira>`) and any handoff note the UI attached. The DESIGN report names the branch, its head commit and the files it changes (`git diff --stat origin/master...origin/<design branch>`).
 - **Merge it, do not rewrite it.** Merge the design branch into the feature branch with a plain merge, `git merge --no-ff origin/<design branch>` (no cherry-pick, squash or rebase), message 「【Chore】合入 UI 设计分支 <branch>」. Then build on top of it: the requirement items the design did not cover, corrections where it differs from Jira, tests. Sample content in it is still not a deliverable: replace it with what Jira names (the prompt rule above).

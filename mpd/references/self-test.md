@@ -42,9 +42,9 @@ When and how many:
   - Add a second only for a different test surface: a native client tested in a simulator or client app; a heavy API suite (validation, idempotency, error codes); or two heavy, independent UIs that share no data.
   - Keep it to 2–3 at most.
   - Name them `┆ ↳ 自测｜<repo>`, or `┆ ↳ 自测-前台｜…` / `┆ ↳ 自测-接口｜…` when there are several.
-- Models are mixed by the kind of work (user decision 2026-11-20: 「就按混着用的方式，写进 MPD 规则」). This overrides the execution-thread default only for self-test threads. Measurements are in `Rounds and usage` below.
-  - `claude-opus-5-5`, effort `high`, for work that needs judgement: writing the case list, analysing failures, and deciding whether a result is a problem.
-  - `claude-sonnet-5-5`, effort `medium`, for pure reruns from an existing case list and scripts, retests of one or two cases, and recording. Opus at `medium` is also acceptable.
+- Model: every self-test session runs on `claude-sonnet-5-5`, effort `medium` (user decision 2026-12-10, 「做吧」 to the token plan; this replaces the 2026-11-20 split of Opus for design rounds and Sonnet for reruns). Pass both to `start_session` every time. This overrides the execution-thread default only for self-test threads.
+  - Sonnet writes the case list, runs it, retests and records. Judging a failure stays with Opus: the thread reports the evidence (steps, expected, actual, screenshot) and moves on to the next case; the control thread decides whether it is a problem. An Opus self-test session only when the user asks for one.
+  - Why: under the old split, every self-test session from 12-04 to 12-10 ran on Opus `high` (each round was treated as a design round; Sonnet made 63 of about 15,000 calls in MPD sessions), and self-test was 15% of what the demands cost that week.
 - Register it like any execution thread: `threads.tsv`, ledger `claudeThreads.execution` with role 自测. Send the updated roster to every existing thread.
 - It is a non-execution child session (`Claude Code Session Rules` 9; user decision 2026-11-20): no `【完成】`, not counted toward dev-complete, skipped by `TSOps registration` and the branch-based sweep checks. Identify it by the title prefix `┆ ↳ 自测` or the ledger role 自测.
 
@@ -143,10 +143,11 @@ Rounds and usage (user decision 2026-11-20, same quote as the model split):
 
 - **Every round runs in a new self-test session**, so its context starts small. Cost follows context size × number of calls, not run time; the browser time costs nothing.
   - In DEMO-208 round one, one long Opus session made 149 calls and read 37.4M cached tokens, about 99% of its tokens. That was about $12 API-equivalent; the same tokens on Sonnet 5.5 would be about $6.
-- **The round type decides the model**:
-  - a design round (a new or changed case list, or new failures to analyse) runs on Opus 5.5 + `high`;
-  - a rerun round (an existing case list and scripts, nothing new to judge) runs on Sonnet 5.5 + `medium`.
-  - A rerun round that hits a failure needing analysis reports the evidence and stops there. The control thread analyses it, or starts an Opus round.
+- **Model**: every round on Sonnet 5.5 + `medium` (`When and how many` above). A failure that needs analysis goes to the control thread with its evidence.
+- **Check the model before giving an existing self-test session more work** (user decision 2026-12-11, 「写进规则」). This covers a retest after a fix, the rest of a round, or any follow-up message to a self-test session that already exists. First `get_session` on it. If its `model` is not `claude-sonnet-5-5` or its `effort` is not `medium`, run `set_session_model` (`claude-sonnet-5-5`) and `set_session_effort` (`medium`) on it, check with `get_session`, then send the message. Say so in one line in the control thread.
+  - Why: the 12-10 model rule only reached sessions created after it. On 12-11 DEMO-231's self-test session, created 12-09, made 21 more calls on Opus `high` after the rule, while the new R3 session for DEMO-233 ran on Sonnet. Old sessions that keep getting retests are where self-test usage piles up: from 12-07 to 12-11 the two largest (DEMO-225 and DEMO-224 on example-web, 14.8M and 14.1M weighted, about two thirds of all self-test usage, both before the rule) ran on Opus `high` across several retests at about 240k context on average, with four to five compactions each.
+  - The switch rewrites the session's conversation into the cache once (1.25 times the price of reading it). At Sonnet's price, about half of Opus's (the DEMO-208 figures above), that pays back after about 13 calls. It is one-way, unlike the round trip `收尾交子代理` advises against. A session that is already past about 150k context gains more from a new round session (`自测R<n>`, the default above), which starts small.
+- **Split a long round** (user decision 2026-12-10). Past 200k tokens of context the rule-watch hook adds 「【MPD 换班提醒】」 after the thread's next tool call. The thread finishes the case in hand, writes the results so far into the case list and results files, tells the control thread where it stopped and which cases remain, and stops. The control thread starts the next round (a new session, `自测R<n>`) for the remaining cases.
 - **Naming and retiring**:
   - Name later rounds `┆ ↳ 自测R2｜<repo>`, `┆ ↳ 自测R3｜<repo>` and so on.
   - Retire a finished round's session: rename it `【已替换】…`. If its worktree or artifacts are still needed, park it in `保留·勿归档`. Never archive a session whose artifacts exist only there.

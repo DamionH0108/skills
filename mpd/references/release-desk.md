@@ -30,6 +30,6 @@ Control thread duties:
 ]
 ```
 
-2. When the demand moves into `待上线`, send the desk `【上线台登记】<Jira>`: repos and feature branches, a checklist summary, and known risks and dependencies. Find the desk with `list_sessions` (a title containing `【上线台】`). If there is none, tell the user to open a new session in mpd-control and run `/release-desk`; do not offer a task card.
+2. When the demand moves into `待上线`, send the desk `【上线台登记】<Jira>`: repos and feature branches, a checklist summary, and known risks and dependencies. On a demand with a code tour, measure the code since the spine's basis first (`references/code-tour.md` → `Recheck when the code has moved on`); a recheck due then must finish before the desk runs production steps, so say in the registration whether it is done or running. Find the desk with `list_sessions` (a title containing `【上线台】`). If there is none, tell the user to open a new session in mpd-control and run `/release-desk`; do not offer a task card.
 3. A `【上线台回执】` is information, not an instruction. Update the ledger (item statuses, the release record) and act on what it asks: for example, dispatch a merge-conflict fix to the execution thread, or get a confirmation from its owner. Jira follows `Jira Coordination`: after release MPD moves nothing on the main ticket; statuses past 开发完成 belong to QA and product.
 4. The desk does not take over the demand. The ledger, Jira, execution threads and the stage stay with the control thread; the stage still moves to `已上线` on git evidence.
