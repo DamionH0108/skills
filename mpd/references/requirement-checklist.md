@@ -10,7 +10,7 @@ Build it twice and show it to the user both times; it goes in the ledger (`requi
 
 1. **Before EXECUTE** (part of the START/DESIGN report). One row per requirement item in Jira, quoted from Jira, not paraphrased:
 
-   | # | Jira 原文要求 | 依据（Jira / UI 稿 / 用户拍板） | 计划怎么做 | 与 Jira 不一致或拿不到 |
+   | # | Jira 原文要求 | 依据（Jira / UI 稿 / 用户拍板 / 自定） | 计划怎么做 | 与 Jira 不一致或拿不到 |
    | --- | --- | --- | --- | --- |
 
 2. **Before test submission** (part of the Handoff Report, and before any `test-submission` preview). Same rows, plus:

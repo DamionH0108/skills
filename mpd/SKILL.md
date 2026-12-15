@@ -164,6 +164,16 @@ User decision 2026-12-02 (「都做吧」, after comparing with a requirements t
 - **Realign.** On `changed: true` (the console marks the demand 需求原文改过), the control thread rereads the changed text and the new comments, compares it with `openQuestions`, `decisions`, the requirement checklist and `reqIds`, and records in `claudeThreads.notes` which records are affected. Settled questions the change reopens are reopened with the new text quoted; new points get new records with `source`. Anything the user must confirm with product goes into `needsYou`. A new comment with no requirement content (a status note, a mention, a platform notice) is noted as 「评论无需求变化」. Then it writes a new `sourceSnapshot` with `at` after `changedAt`, which clears the mark.
 - **Ledgers without a snapshot.** The next time the control thread touches the ledger it takes one; the sweep reports `缺原文快照` until then and does not guess.
 
+## Decide Details Yourself (细节自己拍板)
+
+User decision 2026-12-15 (「写进规则」), after the team lead's notice to everyone: 「大的方向没问题，小细节多自己拍板决定」, not every detail goes to product. Threads had been turning details into product questions and waiting on them: DEMO-231's questionnaire #48 asked product what to do with a mistyped popup address parameter, and the product owner answered that it could not happen and asking directly would have been faster.
+
+- **Product decides direction.** Ask product (or whoever owns the rule: server, design, operations) only about price, entitlements and quotas, rules users see and rely on (who gets what, who qualifies, what counts), whether to build something or change its scope, and conflicts between sources (Jira, design, an earlier answer). These go out as before: a requirements-tool questionnaire (`references/dingtalk-send.md`).
+- **We decide details.** Interaction details; error, empty and loading states; defaults; edge cases that exist because of how we built it; copy wording within the meaning the requirement gives; layout the design does not cover. The thread that meets it decides from the requirement's background, how the product already behaves, and the design system, and does not wait.
+- **Decide, record, tell.** Each such decision is a `decisions` entry with `"source": "自定：<the requirement line it fills in>"` and its reason; an execution thread puts it in its Handoff Report under 「自定细节」 and the control thread records it. The same day, the control thread tells product in one group message (a notice, text, several details in one message, not a questionnaire), and the test-submission note lists them under 「开发自定的细节」, so testers judge by them.
+- **Which side is it on?** Would product recognise the question without knowing our code? If not, it is ours. Does it change what users pay, get, or can rely on? Then it is product's. Still unsure: decide, and say so in the notice.
+- **Product disagrees later:** their word wins, and the change is a new record (`Brief (简报)` rule 2), not a bug of ours. A tester or the test platform filing a self-decided detail as a defect gets the decision record as the answer; it becomes a fix only if product overrides it.
+
 ## Jira Coordination
 
 **Status changes go through `jira-sync`; the main ticket moves only by its linkage** (user decision 2026-11-19, 「以它的为准」, after the team notice that main tickets were not reaching 开发中 / 已提测; replaces the 2026-11-18 rule 「只操作子单，不流转主单」). The team's jira-sync skills are fe-toolkit's `/jira-sync-start` and `/jira-sync-test`; fe-workflow's `/fe-jira-dev-start` / `/fe-jira-ready-for-test` share the same logic. MPD uses the fe-toolkit ones: they read live Jira and no local files, which suits a control thread that sits in the ledger repo. They need fe-toolkit v1.4.0 or later (jira-sync-test v1.3.0, 2026-11-24, team notice 「jira-sync-test 更新。大家都要更新！！」); older versions push the main ticket to 已提测. MPD never picks a main-ticket status by hand: no direct transition of the main ticket, and no offering status options to choose from (the DEMO-212 incident). The two exceptions are below: the user's own subtask that turns out 无需关注, and the fallback for when jira-sync cannot link.
@@ -321,7 +331,7 @@ These rules apply on top of the rules above:
 
 8. Open questions: keep them where they arise.
    - A question that affects only one repo and blocks only one detail point stays in that execution thread (its OpenSpec `tasks.md`); that thread asks the user directly. The control thread does not copy it.
-   - The control thread owns only: cross-repo questions (two or more threads affected, for example shared contracts), external questions (product, server, design must answer), and Jira-level questions (unassigned subtasks, scope changes).
+   - The control thread owns only: cross-repo questions (two or more threads affected, for example shared contracts), external questions (product, server, design must answer; only what `Decide Details Yourself` leaves to them), and Jira-level questions (unassigned subtasks, scope changes).
    - In the ledger, a local question is one index line (thread, task id), never a copy of its text or status.
    - Escalation: if a local question turns out to affect other threads, the execution thread reports it to the control thread, which turns it into a cross-repo question.
    - In Handoff Reports, execution threads list open items in two columns: "local (I handle it)" and "needs control thread".
@@ -436,4 +446,4 @@ When this is the thread's first report that its implementation is done, the code
 
 ---
 
-Last updated: 2026-12-14. Change history: `CHANGELOG.md` in this folder, newest first; when a rule changes, add a bullet there and update this date.
+Last updated: 2026-12-15. Change history: `CHANGELOG.md` in this folder, newest first; when a rule changes, add a bullet there and update this date.
